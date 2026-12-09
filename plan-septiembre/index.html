@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plan Septiembre</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Septiembre">
+<meta name="theme-color" content="#121418">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#121418;--card:#1c1f25;--card2:#252931;--ink:#f2f3f5;--mute:#9aa1ad;--acc:#ff5a1f;--ok:#3ddc84;--bad:#ff3b4a;--line:#2e333c}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Archivo",system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom));overflow-x:clip}
+main{max-width:520px;margin:0 auto;padding:16px 16px 24px}
+h1{font-size:30px;line-height:1.05;margin:4px 0 2px;font-weight:800}
+h2{font-size:20px;margin:22px 0 10px;font-weight:800}
+.mute{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{width:100%;min-height:56px;border-radius:16px;background:var(--acc);color:#fff;font-weight:800;font-size:18px}
+.btn.alt{background:var(--card2);color:var(--ink);font-weight:600;font-size:16px;min-height:48px}
+.btn:disabled{opacity:.5}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--card2);color:var(--mute)}
+.view{display:none}.view.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<!-- HOY -->
+<style>
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.count{text-align:right;flex:none}
+.count b{display:block;font-size:34px;line-height:1;color:var(--acc);font-weight:800}
+.count small{font-size:13px;color:var(--mute)}
+.coach{margin:16px 0;background:linear-gradient(135deg,#2a1710,#1c1f25);border-color:#4a2616}
+.coach p{margin:0;font-size:17px;font-weight:600}
+.coach small{display:block;margin-top:6px;color:#ffb08f;font-size:13px}
+.ex{display:grid;grid-template-columns:44px minmax(0,1fr) 92px;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.ex:first-child{border-top:0}
+.chk{width:44px;height:44px;border-radius:12px;background:var(--card2);display:grid;place-items:center;font-size:20px}
+.ex.done .chk{background:var(--ok);color:#0b2a17}
+.ex.done .nm{text-decoration:line-through;color:var(--mute)}
+.nm{font-weight:600;line-height:1.25}
+.sr{font-size:13px;color:var(--mute)}
+.kg{display:flex;align-items:center;gap:4px}
+.kg input{width:64px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:inherit;font-size:16px;text-align:center}
+.kg span{font-size:13px;color:var(--mute)}
+.sec{font-size:13px;font-weight:600;color:var(--acc);margin:16px 0 2px;text-transform:none}
+.donebox{text-align:center;padding:24px 16px}
+.donebox b{font-size:44px;display:block}
+</style>
+<section class="view on" id="v-hoy">
+  <div class="hero">
+    <div><span class="mute" id="hoyFecha"></span><h1 id="hoyTitulo"></h1><span class="tag" id="hoyTag"></span></div>
+    <div class="count"><b id="diasSep">0</b><small>días a septiembre</small></div>
+  </div>
+  <div class="card coach"><p id="coachMsg"></p><small>— Tu coach</small></div>
+  <div id="hoyBody"></div>
+</section>
+
+<!-- SEMANA -->
+<style>
+.day{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.day:first-child{border-top:0}
+.day .d{font-weight:800;font-size:15px;text-transform:capitalize}
+.day .d small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.day.today{background:linear-gradient(90deg,transparent,#ff5a1f14);}
+.st{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.st.ok{background:#3ddc8422;color:var(--ok)}.st.no{background:#ff3b4a22;color:var(--bad)}.st.pend{background:var(--card2);color:var(--mute)}
+details.plan{margin-top:10px}
+details.plan summary{cursor:pointer;font-weight:600;padding:10px 0}
+details.plan li{margin:4px 0}
+</style>
+<section class="view" id="v-semana">
+  <h1>Semana</h1>
+  <p class="mute">Gym A/B/C + fútbol. Máximo 1 h 15 por sesión, abdominales siempre.</p>
+  <div class="card" id="semana"></div>
+  <h2>Las rutinas</h2>
+  <div id="rutinas"></div>
+</section>
+
+<!-- PROGRESO -->
+<style>
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 10px;text-align:center}
+.kpi b{display:block;font-size:30px;line-height:1.1;font-weight:800}
+.kpi small{font-size:13px;color:var(--mute)}
+.fig{position:relative;height:200px;margin-top:8px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.row{display:flex;gap:8px;margin-top:12px}
+.row input{flex:1;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:inherit;font-size:16px;padding:0 14px}
+.row .btn{width:auto;padding:0 18px;min-height:48px;font-size:16px}
+.hist{list-style:none;padding:0;margin:0}
+.hist li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.hist li:first-child{border-top:0}
+.prsel{width:100%;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:inherit;font-size:16px;padding:0 12px}
+</style>
+<section class="view" id="v-progreso">
+  <h1>Progreso</h1>
+  <div class="kpis" style="margin-top:14px">
+    <div class="kpi"><b id="kSemana">0</b><small>esta semana</small></div>
+    <div class="kpi"><b id="kRacha">0</b><small>semanas al 100%</small></div>
+    <div class="kpi"><b id="kTotal">0</b><small>en total</small></div>
+  </div>
+  <h2>Peso corporal</h2>
+  <div class="card">
+    <div class="fig"><svg id="chartPeso"></svg></div>
+    <div class="row"><input id="pesoIn" type="number" inputmode="decimal" step="0.1" placeholder="Peso de hoy (kg)"><button class="btn" id="pesoBtn">Guardar</button></div>
+  </div>
+  <h2>Fuerza por ejercicio</h2>
+  <div class="card">
+    <select class="prsel" id="exSel"></select>
+    <div class="fig"><svg id="chartEx"></svg></div>
+  </div>
+  <h2>Historial</h2>
+  <div class="card"><ul class="hist" id="hist"></ul></div>
+</section>
+
+<!-- AVISOS -->
+<style>
+.topic{display:flex;gap:8px;align-items:center;margin:10px 0}
+.topic code{flex:1;background:var(--card2);border-radius:12px;padding:12px;font-size:15px;overflow-wrap:anywhere}
+.topic .btn{width:auto;padding:0 16px;min-height:48px;font-size:15px}
+ol.steps{padding-left:20px;margin:8px 0 0}ol.steps li{margin:6px 0}
+.sched li{margin:4px 0}
+</style>
+<section class="view" id="v-avisos">
+  <h1>Avisos</h1>
+  <div class="card" style="margin-top:14px">
+    <b>Activar notificaciones (una sola vez)</b>
+    <ol class="steps">
+      <li>Bajá la app gratis <b>ntfy</b> del App Store.</li>
+      <li>Abrila, tocá <b>+</b> y pegá este nombre:</li>
+    </ol>
+    <div class="topic"><code id="topicTxt"></code><button class="btn alt" id="copyBtn">Copiar</button></div>
+    <ol class="steps" start="3"><li>Tocá <b>Subscribe</b> y aceptá las notificaciones.</li></ol>
+    <button class="btn" id="testBtn" style="margin-top:12px">Mandarme una de prueba</button>
+    <p class="mute" id="testMsg" style="margin:8px 0 0;font-size:14px"></p>
+  </div>
+  <h2>Qué te va a llegar</h2>
+  <div class="card"><ul class="sched" style="padding-left:18px;margin:0">
+    <li><b>Lun y mar 16:00</b> — recordatorio del gym de las 18:30. <b>21:00</b> — si no registraste, te cago a pedos.</li>
+    <li><b>Mié 18:00</b> — fútbol a las 20:30. <b>23:00</b> — control.</li>
+    <li><b>Jue 8:00</b> — cardio suave opcional (sin reto).</li>
+    <li><b>Vie 8:00</b> — gym C. <b>16:00</b> — control.</li>
+    <li><b>Sáb 10:00</b> — partido. <b>Medianoche</b> — control.</li>
+    <li><b>Dom 19:00</b> — arranque de semana.</li>
+  </ul><p class="mute" style="font-size:13px;margin:10px 0 0">Los horarios pueden llegar con unos minutos de demora.</p></div>
+</section>
+
+</main>
+
+<!-- TABS -->
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:#121418ee;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav button{background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute);min-height:52px;padding-top:4px}
+nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--acc)}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:#121418;padding:12px 18px;border-radius:14px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+<nav>
+  <button data-v="hoy" class="on"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>Hoy</button>
+  <button data-v="semana"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Semana</button>
+  <button data-v="progreso"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg>Progreso</button>
+  <button data-v="avisos"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>Avisos</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const LOG_TOPIC='thomas-log-2ff30305c3';
+const COACH_TOPIC='thomas-coach-6b19db2791';
+const GOAL=new Date(2027,8,1);
+const K='plan-sep-v1';
+
+// ---- Plan ----
+const R={
+ A:{t:'Gym A',sub:'Piernas + core',hora:'Lunes 18:30',bloques:[
+  ['Fuerza',[['a1','Prensa de piernas','3×10',''],['a2','Peso muerto rumano (mancuernas)','3×10',''],['a3','Sentadilla búlgara','3×8 c/pierna',''],['a4','Curl femoral acostado','3×12',''],['a5','Gemelos en máquina','3×15','']]],
+  ['Espalda baja y postura',[['a6','Hiperextensiones','3×12','10'],['a7','Face pull en polea','3×15','']]],
+  ['Abdominales',[['a8','Elevación de piernas colgado','3×10',''],['a9','Pallof press','3×10 c/lado','']]],
+  ['Movilidad',[['a10','Estiramiento de psoas','2×40 s c/lado','-']]]]},
+ B:{t:'Gym B',sub:'Pecho + espalda',hora:'Martes 18:30',bloques:[
+  ['Fuerza',[['b1','Press plano con mancuernas','4×10','17.5'],['b2','Remo en máquina','4×10','40'],['b3','Press inclinado con mancuernas','3×10','15'],['b4','Jalón al pecho','3×10',''],['b5','Pec deck','3×12','55'],['b6','Remo en polea baja','3×10','40']]],
+  ['Abdominales',[['b7','Crunch en polea','3×12',''],['b8','Plancha lateral','3×30 s c/lado','-']]],
+  ['Aeróbico',[['b9','Bici: 30 s fuerte / 30 s suave','10 min','-']]]]},
+ C:{t:'Gym C',sub:'Hombros + brazos',hora:'Viernes mañana',bloques:[
+  ['Fuerza',[['c1','Press militar sentado (mancuernas)','4×10','12.5'],['c2','Elevaciones laterales','4×12','7'],['c3','Remo T','3×10','22.5'],['c4','Pájaros (deltoide posterior)','3×15',''],['c5','Curl barra EZ','3×10','12.5'],['c6','Curl martillo','3×10','10'],['c7','Tríceps polea con soga','3×12','22.5'],['c8','Extensión de tríceps sobre la cabeza','3×12','20']]],
+  ['Abdominales y espalda baja',[['c9','Rueda abdominal','3×8','-'],['c10','Bird-dog','3×10 c/lado','-']]]]},
+ F:{t:'Fútbol',sub:'Entrenamiento con el equipo',hora:'Miércoles 20:30',bloques:[]},
+ P:{t:'Partido',sub:'11 vs 11',hora:'Sábado',bloques:[]},
+ Z:{t:'Cardio suave',sub:'Opcional · 30 min trote o bici, ritmo de charla',hora:'Jueves',bloques:[],opt:1},
+ D:{t:'Descanso',sub:'Si querés, 10 min de estiramientos (psoas)',hora:'Domingo',bloques:[],opt:1}
+};
+const WEEK=['D','A','B','F','Z','C','P']; // dom..sáb
+const DN=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+
+// ---- Estado ----
+let S={logs:[],last:{},body:[],draft:{},queue:[]};
+try{const s=JSON.parse(localStorage.getItem(K));if(s&&s.logs)S=Object.assign(S,s)}catch(e){}
+if(!S.start){const d=new Date();S.start=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>dkey(new Date());
+const logOf=k=>S.logs.find(l=>l.date===k);
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2400)};
+
+// ---- Coach ----
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const COACH={
+ pend:['Dale, que septiembre no se negocia. Andá y rompela.','Nadie se puso fuerte mirando el celular. Movete.','Hoy se entrena. Las excusas guardalas para otro.','Cuerpo de septiembre se arma hoy, no el lunes que viene.'],
+ hecho:['Eso, crack. Hoy cumpliste.','Bien ahí. Así se hace, sin vueltas.','Otro ladrillo más. Seguí así.','Hoy no te puedo putear. Bien.'],
+ off:['Hoy toca descansar. Comé bien y dormí, que el músculo crece ahora.','Día libre. Estirá el psoas y no hagas boludeces.'],
+ perdido:['Ayer no registraste nada, pelotudo. Hoy no se falla.','Te hiciste el boludo ayer. Hoy lo compensás.']
+};
+
+// ---- Vistas ----
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
+  window.scrollTo(0,0);
+  if(b.dataset.v==='progreso')renderProg();
+}));
+
+function renderHoy(){
+  const d=new Date(),code=WEEK[d.getDay()],r=R[code],k=today(),done=logOf(k);
+  $('hoyFecha').textContent=d.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'});
+  $('hoyTitulo').textContent=r.t;$('hoyTag').textContent=r.sub;
+  $('diasSep').textContent=Math.max(0,Math.ceil((GOAL-d)/864e5));
+  const y=new Date(d);y.setDate(y.getDate()-1);const yc=WEEK[y.getDay()];
+  const missedY=!R[yc].opt&&!logOf(dkey(y))&&S.logs.length>0;
+  $('coachMsg').textContent=done?pick(COACH.hecho):r.opt?pick(COACH.off):missedY?pick(COACH.perdido):pick(COACH.pend);
+  let h='';
+  if(done){
+    h='<div class="card donebox"><b>✅</b><p style="margin:6px 0 0;font-weight:600">'+esc(r.t)+' registrado</p><p class="mute" style="margin:4px 0 14px">'+new Date(done.ts).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})+'</p><button class="btn alt" id="undo">Deshacer registro</button></div>';
+  }else if(r.bloques.length){
+    const dr=S.draft[k]||{};
+    h='<div class="card">'+r.bloques.map(([n,exs])=>'<div class="sec">'+esc(n)+'</div>'+exs.map(([id,nm,sr,def])=>{
+      const w=dr[id]&&dr[id].w!=null?dr[id].w:(S.last[id]!=null?S.last[id]:(def==='-'?'':def));
+      const ok=dr[id]&&dr[id].ok;
+      return '<div class="ex'+(ok?' done':'')+'" data-id="'+id+'"><button class="chk" aria-label="Hecho">'+(ok?'✓':'')+'</button><div><div class="nm">'+esc(nm)+'</div><div class="sr">'+esc(sr)+'</div></div>'+(def==='-'?'<span></span>':'<label class="kg"><input type="number" inputmode="decimal" step="0.5" value="'+esc(w)+'" aria-label="kg"><span>kg</span></label>')+'</div>'}).join('')).join('')+'</div>'+
+      '<button class="btn" id="reg" style="margin-top:14px">Terminé — registrar '+esc(r.t)+'</button>';
+  }else{
+    h='<div class="card" style="text-align:center;padding:22px"><p style="margin:0 0 14px;font-weight:600">'+esc(r.sub)+'</p><button class="btn" id="reg">'+(r.opt?'Lo hice — registrar':'Registrar '+esc(r.t.toLowerCase()))+'</button></div>';
+  }
+  $('hoyBody').innerHTML=h;
+  if($('reg'))$('reg').addEventListener('click',()=>registrar(code));
+  if($('undo'))$('undo').addEventListener('click',()=>{S.logs=S.logs.filter(l=>l.date!==k);save();renderAll();toast('Registro borrado')});
+  document.querySelectorAll('#hoyBody .ex').forEach(row=>{
+    const id=row.dataset.id;
+    const get=()=>{S.draft[k]=S.draft[k]||{};S.draft[k][id]=S.draft[k][id]||{};return S.draft[k][id]};
+    row.querySelector('.chk').addEventListener('click',()=>{const o=get();o.ok=!o.ok;save();row.classList.toggle('done',o.ok);row.querySelector('.chk').textContent=o.ok?'✓':''});
+    const inp=row.querySelector('input');if(inp)inp.addEventListener('change',()=>{const o=get();o.w=inp.value===''?null:+inp.value;save()});
+  });
+}
+
+function registrar(code){
+  const k=today(),r=R[code],ex={};
+  document.querySelectorAll('#hoyBody .ex').forEach(row=>{const inp=row.querySelector('input');const w=inp&&inp.value!==''?+inp.value:null;ex[row.dataset.id]={w,ok:row.classList.contains('done')};if(w!=null)S.last[row.dataset.id]=w});
+  S.logs=S.logs.filter(l=>l.date!==k);
+  S.logs.push({date:k,type:code,ts:Date.now(),ex});
+  delete S.draft[k];
+  S.queue.push(code+' '+k);save();flush();
+  renderAll();toast('💪 '+r.t+' registrado');
+}
+
+function flush(){
+  if(!S.queue.length)return;
+  const m=S.queue[0];
+  fetch('https://ntfy.sh/'+LOG_TOPIC,{method:'POST',body:m}).then(r=>{if(r.ok){S.queue.shift();save();flush()}}).catch(()=>{});
+}
+window.addEventListener('online',flush);
+
+function renderSemana(){
+  const d=new Date(),mon=new Date(d);mon.setDate(d.getDate()-((d.getDay()+6)%7));
+  let h='';
+  for(let i=0;i<7;i++){
+    const x=new Date(mon);x.setDate(mon.getDate()+i);const k=dkey(x),c=WEEK[x.getDay()],r=R[c],l=logOf(k);
+    const past=k<today(),isT=k===today();
+    const st=l?'<span class="st ok">Hecho</span>':r.opt?'<span class="st pend">'+(c==='D'?'Libre':'Opcional')+'</span>':past&&k<S.start?'<span class="st pend">—</span>':past?'<span class="st no">Faltaste</span>':'<span class="st pend">'+(isT?'Hoy':'Pendiente')+'</span>';
+    h+='<div class="day'+(isT?' today':'')+'"><div class="d">'+DN[x.getDay()].slice(0,3)+'<small>'+x.getDate()+'/'+(x.getMonth()+1)+'</small></div><div><b>'+esc(r.t)+'</b><div class="mute" style="font-size:14px">'+esc(r.sub)+'</div></div>'+st+'</div>';
+  }
+  $('semana').innerHTML=h;
+  $('rutinas').innerHTML=['A','B','C'].map(c=>{const r=R[c];return '<details class="card plan" style="margin-bottom:10px"><summary>'+esc(r.t)+' · '+esc(r.sub)+' <span class="mute" style="font-weight:400">— '+esc(r.hora)+'</span></summary>'+r.bloques.map(([n,exs])=>'<div class="sec">'+esc(n)+'</div><ul style="margin:0;padding-left:18px">'+exs.map(e=>'<li>'+esc(e[1])+' <span class="mute">'+esc(e[2])+'</span></li>').join('')+'</ul>').join('')+'</details>'}).join('')+
+   '<p class="mute" style="font-size:14px">Regla de progreso: cuando completes todas las series y repeticiones con un peso, la semana siguiente subí 2,5 kg (o 1 kg en mancuernas chicas).</p>';
+}
+
+function line(svg,pts,unit){
+  const W=svg.clientWidth,H=svg.clientHeight;
+  if(pts.length<2){svg.innerHTML='<text x="'+W/2+'" y="'+H/2+'" fill="#9aa1ad" font-size="14" text-anchor="middle">'+(pts.length?'Cargá un dato más para ver la curva':'Sin datos todavía')+'</text>';return}
+  const ys=pts.map(p=>p.y),mn=Math.min(...ys),mx=Math.max(...ys),pad=(mx-mn)*.15||1;
+  const lo=mn-pad,hi=mx+pad,l=36,r=W-12,t=14,b=H-26;
+  const X=i=>l+(r-l)*i/(pts.length-1),Y=v=>b-(b-t)*(v-lo)/(hi-lo);
+  const d=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p.y).toFixed(1)).join(' ');
+  const last=pts[pts.length-1];
+  svg.innerHTML='<line x1="'+l+'" x2="'+r+'" y1="'+b+'" y2="'+b+'" stroke="#2e333c"/>'+
+   '<text x="'+(l-6)+'" y="'+(Y(mx)+4)+'" fill="#9aa1ad" font-size="12" text-anchor="end">'+mx+'</text><text x="'+(l-6)+'" y="'+(Y(mn)+4)+'" fill="#9aa1ad" font-size="12" text-anchor="end">'+mn+'</text>'+
+   '<path d="'+d+'" fill="none" stroke="#ff5a1f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>'+
+   '<circle cx="'+X(pts.length-1)+'" cy="'+Y(last.y)+'" r="5" fill="#ff5a1f"/>'+
+   '<text x="'+l+'" y="'+(H-6)+'" fill="#9aa1ad" font-size="12">'+esc(pts[0].x)+'</text><text x="'+r+'" y="'+(H-6)+'" fill="#9aa1ad" font-size="12" text-anchor="end">'+esc(last.x)+' · '+last.y+' '+unit+'</text>';
+}
+const short=k=>{const p=k.split('-');return +p[2]+'/'+(+p[1])};
+
+function renderProg(){
+  const d=new Date(),mon=new Date(d);mon.setDate(d.getDate()-((d.getDay()+6)%7));const mk=dkey(mon);
+  const req=S.logs.filter(l=>!R[l.type].opt);
+  $('kSemana').textContent=S.logs.filter(l=>l.date>=mk).length;
+  $('kTotal').textContent=S.logs.length;
+  // semanas completas consecutivas (5 obligatorias: A,B,F,C,P)
+  let streak=0;const w=new Date(mon);w.setDate(w.getDate()-7);
+  for(let i=0;i<60;i++){const s=dkey(w),e=new Date(w);e.setDate(e.getDate()+7);const ek=dkey(e);const n=new Set(req.filter(l=>l.date>=s&&l.date<ek).map(l=>l.type)).size;if(n>=5){streak++;w.setDate(w.getDate()-7)}else break}
+  $('kRacha').textContent=streak;
+  line($('chartPeso'),S.body.slice().sort((a,b)=>a.date<b.date?-1:1).map(b=>({x:short(b.date),y:b.kg})),'kg');
+  const all=[];['A','B','C'].forEach(c=>R[c].bloques.forEach(([,exs])=>exs.forEach(e=>{if(e[3]!=='-')all.push(e)})));
+  const sel=$('exSel');if(!sel.options.length){sel.innerHTML=all.map(e=>'<option value="'+e[0]+'">'+esc(e[1])+'</option>').join('');sel.addEventListener('change',renderProg)}
+  const id=sel.value;
+  line($('chartEx'),S.logs.filter(l=>l.ex&&l.ex[id]&&l.ex[id].w!=null).sort((a,b)=>a.date<b.date?-1:1).map(l=>({x:short(l.date),y:l.ex[id].w})),'kg');
+  $('hist').innerHTML=S.logs.slice().sort((a,b)=>b.ts-a.ts).slice(0,30).map(l=>'<li><span>'+esc(R[l.type].t)+'</span><span class="mute">'+short(l.date)+'</span></li>').join('')||'<li class="mute">Todavía nada. Arrancá hoy.</li>';
+}
+$('pesoBtn').addEventListener('click',()=>{const v=parseFloat($('pesoIn').value);if(!(v>30&&v<200)){toast('Poné un peso válido');return}const k=today();S.body=S.body.filter(b=>b.date!==k);S.body.push({date:k,kg:v});save();$('pesoIn').value='';renderProg();toast('Peso guardado')});
+let ro=null;try{ro=new ResizeObserver(()=>{if($('v-progreso').classList.contains('on'))renderProg()});ro.observe($('chartPeso'))}catch(e){}
+
+// ---- Avisos ----
+$('topicTxt').textContent=COACH_TOPIC;
+$('copyBtn').addEventListener('click',()=>{navigator.clipboard.writeText(COACH_TOPIC).then(()=>toast('Copiado'),()=>toast('Mantené apretado el texto para copiarlo'))});
+$('testBtn').addEventListener('click',()=>{
+  $('testMsg').textContent='Mandando…';
+  fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:COACH_TOPIC,title:'Plan Septiembre',message:'Funciona. Ahora no tenés excusas, boludo. 💪',tags:['muscle'],click:location.href})})
+   .then(r=>{$('testMsg').textContent=r.ok?'Listo. Si no te llegó, revisá que estés suscripto en ntfy con ese nombre.':'No se pudo mandar. Probá de nuevo.'})
+   .catch(()=>{$('testMsg').textContent='Sin conexión. Probá de nuevo.'});
+});
+
+function renderAll(){renderHoy();renderSemana()}
+renderAll();flush();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderAll();flush()}});
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>

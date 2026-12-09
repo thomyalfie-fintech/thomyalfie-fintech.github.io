@@ -1,0 +1,39 @@
+name: Coach Plan Septiembre
+
+on:
+  schedule:
+    - cron: "7 * * * *"   # cada hora; el script decide según la hora de Israel
+    - cron: "30 3 1 * *"  # día 1 de cada mes: mantiene activo el repo
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Mandar notificación de prueba"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  coach:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '7 * * * *'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Coach
+        run: python .github/coach.py ${{ (github.event_name == 'workflow_dispatch' && inputs.test) && '--test' || '' }}
+
+  keepalive:
+    if: github.event.schedule == '30 3 1 * *'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          date -u > .github/keepalive.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add .github/keepalive.txt
+          git commit -m "keepalive" && git push
