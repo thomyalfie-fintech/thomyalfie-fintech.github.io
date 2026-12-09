@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vasos de agua</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Agua">
+<meta name="theme-color" content="#eaf6fd">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+
+<meta name="claude:search" content="Contador diario de vasos de agua pensado para el celular. Tocás un botón grande para sumar un vaso y un vaso dibujado se va llenando hasta la meta del día. Muestra los últimos siete días en barras y permite cambiar la meta. Estilo azul agua, parecido a una app de hidratación.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: fresco, simple, alentador — una app de bolsillo
+   IDEA: un vaso de vidrio real que se llena
+   PICTURE: vaso grande con ondas animadas, es el control principal
+   COLOUR/TYPE: azul profundo #0b4f8a, celeste #4cc3f0, acento lima #c7f25a; Fredoka
+   LAYOUT: una columna: título, vaso, botones, semana */
+:root{color-scheme:light dark;--bg:light-dark(#eaf6fd,#06243f);--card:light-dark(#ffffff,#0b3358);--ink:light-dark(#08304f,#e6f4ff);--mute:light-dark(#4b6b84,#9cc0dc);--deep:#0b4f8a;--water:#4cc3f0;--acc:#c7f25a;--line:light-dark(#cfe5f3,#1a4a72)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Fredoka",system-ui,sans-serif;overflow-x:clip}
+main{max-width:460px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom))}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+.date{color:var(--mute);font-size:14px;white-space:nowrap}
+</style>
+<div class="top"><h1>Vasos de agua</h1><span class="date" id="date"></span></div>
+
+<style>
+.glass-wrap{display:grid;place-items:center;margin:20px 0 8px}
+.glass{width:min(64vw,230px);aspect-ratio:3/4;display:block}
+.wave{transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+.w1{animation:drift 4s linear infinite}.w2{animation:drift 6s linear infinite reverse}
+@keyframes drift{to{transform:translateX(-200px)}}
+.count{text-align:center;margin-top:-4px}
+.count b{font-size:52px;line-height:1;font-weight:700}
+.count span{font-size:20px;color:var(--mute)}
+.msg{text-align:center;color:var(--mute);margin:4px 0 0;min-height:24px}
+</style>
+<div class="glass-wrap">
+<svg class="glass" viewBox="0 0 200 266" aria-hidden="true">
+<defs>
+<clipPath id="cup"><path d="M22 14 L178 14 L160 248 Q159 256 150 256 L50 256 Q41 256 40 248 Z"/></clipPath>
+<linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fd3f6"/><stop offset="1" stop-color="#0b6fb8"/></linearGradient>
+</defs>
+<g clip-path="url(#cup)">
+<rect x="0" y="0" width="200" height="266" fill="var(--card)"/>
+<g class="wave" id="wave" style="transform:translateY(256px)">
+<g class="w2"><path d="M0 8 Q25 0 50 8 T100 8 T150 8 T200 8 T250 8 T300 8 T350 8 T400 8 V300 H0 Z" fill="#9be3fb" opacity=".6"/></g>
+<g class="w1"><path d="M0 12 Q25 4 50 12 T100 12 T150 12 T200 12 T250 12 T300 12 T350 12 T400 12 V300 H0 Z" fill="url(#wg)"/></g>
+</g>
+<path d="M44 30 L36 200" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".35"/>
+</g>
+<path d="M22 14 L178 14 L160 248 Q159 256 150 256 L50 256 Q41 256 40 248 Z" fill="none" stroke="var(--deep)" stroke-width="5" stroke-linejoin="round"/>
+</svg>
+</div>
+<div class="count"><b id="n">0</b> <span id="of">de 8 vasos</span></div>
+<p class="msg" id="msg"></p>
+
+<style>
+.ctrl{display:grid;grid-template-columns:64px 1fr;gap:12px;margin:18px 0 10px}
+.add{height:64px;border:0;border-radius:20px;background:var(--deep);color:#fff;font-size:20px;font-weight:600;box-shadow:0 6px 0 #073660;transition:transform .1s}
+.add:active{transform:translateY(4px);box-shadow:0 2px 0 #073660}
+.sub{height:64px;border:2px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);font-size:28px}
+.goal{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--mute);font-size:15px}
+.goal button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:20px}
+.goal b{color:var(--ink);font-size:18px;min-width:2ch;text-align:center}
+</style>
+<div class="ctrl">
+<button class="sub" id="sub" aria-label="Quitar un vaso">−</button>
+<button class="add" id="add">+ Tomé un vaso</button>
+</div>
+<div class="goal">Meta diaria <button id="gm" aria-label="Bajar meta">−</button><b id="g">8</b><button id="gp" aria-label="Subir meta">+</button></div>
+
+<style>
+.week{margin-top:28px;background:var(--card);border-radius:22px;padding:18px 16px 14px;border:1px solid var(--line)}
+.week h2{font-size:18px;margin:0 0 12px;font-weight:600}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:120px}
+.bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.bar i{display:block;width:100%;max-width:30px;border-radius:8px 8px 4px 4px;background:var(--water);min-height:4px}
+.bar.ok i{background:var(--acc)}
+.bar small{font-size:13px;color:var(--mute)}
+.bar em{font-style:normal;font-size:13px;font-weight:600}
+.bar.today small{color:var(--ink);font-weight:600}
+.note{font-size:13px;color:var(--mute);margin:12px 0 0}
+</style>
+<section class="week">
+<h2>Últimos 7 días</h2>
+<div class="bars" id="bars"></div>
+<p class="note">Verde = meta cumplida. Los datos se guardan en este dispositivo.</p>
+</section>
+</main>
+
+<script>
+{
+const K='agua-v1';
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+let st={goal:8,days:{}};
+try{const s=JSON.parse(localStorage.getItem(K));if(s&&s.days)st=s}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
+const $=id=>document.getElementById(id);
+const DN=['dom','lun','mar','mié','jue','vie','sáb'];
+const msgs=['¡Arrancá con el primero!','Buen comienzo 💧','Vas bien, seguí así','Ya pasaste la mitad','¡Casi llegás!','¡Meta cumplida! 🎉'];
+const render=()=>{
+  const today=key(new Date());
+  const n=st.days[today]||0,g=st.goal;
+  $('n').textContent=n;$('of').textContent='de '+g+' vasos';$('g').textContent=g;
+  const f=Math.min(n/g,1);
+  $('wave').style.transform='translateY('+(256-f*232)+'px)';
+  const i=n===0?0:n>=g?5:f<.34?1:f<.5?2:f<.8?3:4;
+  $('msg').textContent=msgs[i];
+  const d=new Date();d.setDate(d.getDate()-6);
+  const rows=[];let max=g;
+  for(let k=0;k<7;k++){const kk=key(d);const v=st.days[kk]||0;max=Math.max(max,v);rows.push({v,l:DN[d.getDay()],t:kk===today});d.setDate(d.getDate()+1)}
+  $('bars').innerHTML=rows.map(r=>'<div class="bar'+(r.v>=g?' ok':'')+(r.t?' today':'')+'"><em>'+r.v+'</em><i style="height:'+Math.round(r.v/max*80)+'%"></i><small>'+(r.t?'hoy':r.l)+'</small></div>').join('');
+  $('date').textContent=new Date().toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'});
+};
+const bump=x=>{const t=key(new Date());st.days[t]=Math.max(0,(st.days[t]||0)+x);save();render()};
+$('add').addEventListener('click',()=>bump(1));
+$('sub').addEventListener('click',()=>bump(-1));
+$('gp').addEventListener('click',()=>{st.goal=Math.min(20,st.goal+1);save();render()});
+$('gm').addEventListener('click',()=>{st.goal=Math.max(1,st.goal-1);save();render()});
+render();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
