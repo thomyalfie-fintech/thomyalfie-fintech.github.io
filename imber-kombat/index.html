@@ -1,11 +1,15 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Imber Kombat</title>
-<meta name="description" content="Juego de pelea entre amigos">
+<meta name="description" content="The fighting game between friends">
 <meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="Imber Kombat">
+<meta property="og:description" content="You have been challenged. Tap to fight.">
+<meta property="og:image" content="https://thomyalfie-fintech.github.io/imber-kombat/icon-512.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Imber">
@@ -23,10 +27,11 @@
 
   <div id="hud" hidden>
     <div class="side a"><div class="who"><b class="nm"></b><span class="wins"><i></i><i></i></span></div><div class="hp"><i class="lag"></i><i class="now"></i></div></div>
-    <button id="pause" aria-label="Pausa"><span id="clock">60</span><small>pausa</small></button>
+    <button id="pause" aria-label="Pause"><span id="clock">60</span><small>pause</small></button>
     <div class="side b"><div class="who"><b class="nm"></b><span class="wins"><i></i><i></i></span></div><div class="hp"><i class="lag"></i><i class="now"></i></div></div>
     <div class="mt a"><i></i><b>SUPER</b></div><div class="mt b"><i></i><b>SUPER</b></div>
     <div class="combo a"></div><div class="combo b"></div>
+    <div id="net" hidden>Waiting for your rival…</div>
   </div>
   <div id="say" aria-live="polite"></div>
   <div id="superband"><span></span></div>
@@ -34,55 +39,79 @@
 
   <div id="pad" hidden>
     <div id="stickzone"><div id="stick"><i></i></div></div>
-    <button class="k" data-k="P" id="kP">Piña</button>
-    <button class="k" data-k="K" id="kK">Patada</button>
-    <button class="k" data-k="B" id="kB">Bloqueo</button>
-    <button class="k" data-k="S" id="kS">Especial</button>
+    <button class="k" data-k="P" id="kP">Punch</button>
+    <button class="k" data-k="K" id="kK">Kick</button>
+    <button class="k" data-k="B" id="kB">Block</button>
+    <button class="k" data-k="S" id="kS">Special</button>
+    <button class="k" data-k="W" id="kW"><span>Weapon</span></button>
     <button class="k" data-k="X" id="kX">Super</button>
   </div>
 
   <section id="menu" hidden>
     <div class="left">
       <h1>Imber<br>Kombat</h1>
-      <button class="go" id="fight">Pelear</button>
-      <div class="two"><button id="train">Practicar</button><button id="help">Cómo se juega</button></div>
+      <button class="go" id="online">Challenge a friend</button>
+      <div class="two"><button id="fight">Fight the CPU</button><button id="train">Practice</button></div>
     </div>
     <div class="right">
-      <h2>Tu luchador</h2>
-      <div id="chars"></div>
-      <div id="stats"></div>
-      <h2>Rival</h2>
-      <div class="seg" id="level"></div>
-      <h2>Golpes</h2>
-      <div class="seg" data-style></div>
+      <div id="card"></div>
+      <div class="two"><button id="mine">My fighter</button><button id="market">Market</button></div>
+      <div class="two"><button id="help">How to play</button><button id="swap">Not me</button></div>
     </div>
+  </section>
+
+  <section id="select" hidden>
+    <button class="back" data-back>Back</button>
+    <div class="vs"><button id="vsa"></button><em>VS</em><button id="vsb"></button></div>
+    <div id="grid"></div>
+    <div class="bar"><div class="seg" id="level"></div><button class="go" id="start">Fight</button></div>
+  </section>
+
+  <section id="closet" hidden>
+    <button class="back" data-back>Back</button>
+    <div id="purse"></div>
+    <div class="panel"><nav id="tabs"></nav><div id="items"></div><div id="detail"></div></div>
+  </section>
+
+  <section id="who" class="sheet" hidden><h2 class="big">Which one are you?</h2><div id="whogrid"></div></section>
+
+  <section id="room" class="sheet" hidden>
+    <h2 class="big" id="roomt">Challenge a friend</h2>
+    <p id="roommsg"></p>
+    <div id="roomcode"></div>
+    <a class="go" id="wa" target="_blank" rel="noopener">Send by WhatsApp</a>
+    <div class="two" id="roombtns"><button id="copy">Copy link</button></div>
+    <form id="joinf"><input id="joinc" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Match code" aria-label="Match code"><button>Join</button></form>
+    <form id="keyf"><input id="keyc" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your personal link" aria-label="Personal link"><button>Confirm</button></form>
+    <div class="two"><button id="leave">Back</button></div>
   </section>
 
   <section id="paused" class="sheet" hidden>
-    <h2 class="big">Pausa</h2>
-    <button class="go" id="resume">Seguir</button>
-    <h2>Golpes</h2><div class="seg" data-style></div>
-    <div class="two"><button id="mute"></button><button id="quit">Salir al menú</button></div>
+    <h2 class="big">Paused</h2>
+    <button class="go" id="resume">Continue</button>
+    <div class="two"><button id="mute"></button><button id="quit">Leave the fight</button></div>
   </section>
 
   <section id="end" class="sheet" hidden>
-    <h2 class="big" id="endmsg"></h2>
-    <button class="go" id="again">Revancha</button>
-    <div class="two"><button id="endmenu">Cambiar luchador</button></div>
+    <h2 class="big" id="endmsg"></h2><div id="prize"></div>
+    <button class="go" id="again">Rematch</button>
+    <div class="two"><button id="endmarket">Market</button><button id="endmenu">Menu</button></div>
   </section>
 
   <section id="how" class="sheet" hidden>
-    <h2 class="big">Cómo se juega</h2>
+    <h2 class="big">How to play</h2>
     <dl>
-      <dt>Moverte</dt><dd>Palanca a los costados. Arriba salta, abajo se agacha.</dd>
-      <dt>Combo</dt><dd>Piña, piña, piña. También piña, piña, patada.</dd>
-      <dt>Gancho</dt><dd>Abajo y piña. Levanta al rival y le podés seguir pegando.</dd>
-      <dt>Barrida</dt><dd>Abajo y patada.</dd>
-      <dt>Agarre</dt><dd>Si el rival bloquea pegado a vos: palanca hacia él y piña.</dd>
-      <dt>Super</dt><dd>Cuando se llena la barra de abajo, tocá el botón que brilla.</dd>
+      <dt>Move</dt><dd>Stick left and right. Up jumps, down crouches.</dd>
+      <dt>Combo</dt><dd>Punch, punch, punch. Or punch, punch, kick.</dd>
+      <dt>Uppercut</dt><dd>Down and punch. Launches the rival so you can keep hitting.</dd>
+      <dt>Sweep</dt><dd>Down and kick.</dd>
+      <dt>Throw</dt><dd>Rival blocking right next to you: stick towards them and punch.</dd>
+      <dt>Weapon</dt><dd>Limited hits per round, then it breaks. Each one is strong and weak against something.</dd>
+      <dt>Super</dt><dd>When the bottom bar is full, tap the glowing button.</dd>
     </dl>
-    <button class="go" id="howok">Entendido</button>
+    <button class="go" data-back>Got it</button>
   </section>
+  <div id="toast" role="status"></div>
   <div id="load">Imber Kombat</div>
   <div id="dbg" hidden></div>
 </div>

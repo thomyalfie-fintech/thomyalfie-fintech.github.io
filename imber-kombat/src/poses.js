@@ -1,7 +1,7 @@
 // Cada pose es una silueta de costado, en radianes. 0 = extremidad colgando; positivo = hacia el rival.
 const B = { lean: -.12, yaw: -.75, sp: -.1, sy: -.1, hd: .12, ox: 0, oy: 0,
   lz: 1.0, lx: .15, le: 1.5, rz: .45, rx: .2, re: 2.05,
-  az: .55, ax: .1, ak: -.55, bz: -.38, bx: .12, bk: -.5, af: null, bf: null };
+  az: .55, ax: .1, ak: -.55, bz: -.38, bx: .12, bk: -.5, af: null, bf: null, w: -.15 };
 const P = o => ({ ...B, ...o });
 export const POSE = {
   stance: P({}),
@@ -39,6 +39,20 @@ export const POSE = {
   fall: P({ lean: 1.15, yaw: -.3, sp: .2, hd: .25, lz: 1.7, lx: .6, le: .3, rz: 1.3, rx: .7, re: .4, az: .9, ak: -.7, bz: .4, bk: -.4 }),
   down: P({ lean: 1.57, yaw: -.15, sy: 0, sp: 0, hd: -.05, lz: .1, lx: 1.1, le: .3, rz: .2, rx: .9, re: .4, az: .35, ak: -.75, bz: .02, bk: -.05 }),
   up1: P({ lean: .5, sp: -.7, az: 1.9, ak: -2.3, bz: 1.2, bk: -1.6, lz: -.6, le: .1, rz: -.7, re: .1 }),
+  wpnA: P({ lean: .1, sp: .12, sy: -.5, rz: 2.7, rx: .25, re: 1.0, w: .5, lz: 1.1, le: 1.0, az: .5, ak: -.7, bz: -.4, bk: -.7 }),
+  wpn: P({ lean: -.34, sp: -.15, yaw: -.3, sy: 1.0, rz: 1.45, rx: 0, re: .1, w: -1.35, lz: .4, le: 1.9, az: .95, ak: -.95, bz: -.62, bk: -.2, ox: .12 }),
+  hero: P({ lean: .02, yaw: 0, sp: .04, sy: 0, hd: -.04, lz: .1, lx: .3, le: .5, rz: .15, rx: .32, re: .75, w: -.5, az: .08, ax: .17, ak: -.06, bz: -.05, bx: .17, bk: -.06 }),
+  power: P({ lean: .1, yaw: -.1, sy: 0, sp: .2, hd: -.3, lz: .1, lx: .8, le: 1.2, rz: .1, rx: .8, re: 1.2, az: .5, ax: .3, ak: -.75, bz: -.3, bx: .3, bk: -.6 }),
+  spinA: P({ lean: -.2, sy: .8, az: .9, ak: -1.2, bz: .2, bk: -1.4, lz: .4, le: 1.4, rz: -.3, re: 1.2 }),
+  spin: P({ lean: .3, yaw: .8, sy: -.4, bz: 1.55, bk: -.05, bf: 1.1, az: -.3, ak: -.2, lz: .9, lx: .9, le: .3, rz: -.3, rx: 1.0, re: .3 }),
+  quakeA: P({ lean: .15, sp: .2, bz: 1.5, bk: -1.8, az: 0, ak: -.25, lz: 2.6, le: .5, rz: 2.6, re: .5 }),
+  quake: P({ lean: -.7, sp: -.45, az: 1.7, ak: -1.9, bz: .3, bk: -1.5, lz: 1.35, le: .1, rz: 1.25, re: .1, hd: .4 }),
+  flex: P({ lean: .03, yaw: 0, sy: 0, sp: .08, lz: 0, lx: 1.55, le: 0, rz: 0, rx: 1.55, re: 0, az: .1, ax: .2, ak: -.05, bz: -.05, bx: .2, bk: -.05, hd: -.1 }),
+  dance1: P({ lean: .05, yaw: .3, sy: -.3, lz: 2.6, lx: .3, le: .5, rz: .3, rx: .5, re: 1.3, az: .5, ax: .2, ak: -.8, bz: 0, bx: .2, bk: -.1 }),
+  dance2: P({ lean: .05, yaw: -.3, sy: .3, rz: 2.6, rx: .3, re: .5, lz: .3, lx: .5, le: 1.3, bz: .5, bx: .2, bk: -.8, az: 0, ax: .2, ak: -.1 }),
+  bow: P({ lean: -.75, yaw: 0, sp: -.4, sy: 0, hd: -.2, lz: .75, le: .1, rz: .75, re: .1, az: .75, ak: -.03, bz: .72, bk: -.03 }),
+  nap: P({ lean: 1.5, yaw: 0, sp: 0, sy: 0, hd: -.2, lz: 2.9, lx: .5, le: 1.9, rz: 2.9, rx: .5, re: 1.9, az: .7, ak: -1.4, bz: 1.1, bk: -.8 }),
+  clap: P({ lean: 0, yaw: 0, sy: 0, lz: 1.2, lx: -.2, le: .9, rz: 1.2, rx: -.2, re: .9, az: .1, ax: .15, ak: -.05, bz: -.05, bx: .15, bk: -.05 }),
   win: P({ lean: .04, yaw: -.15, sy: 0, sp: .12, hd: -.15, lz: .15, lx: .55, le: 1.0, rz: 2.95, rx: .1, re: .12, az: .15, ax: .16, ak: -.05, bz: -.1, bx: .16, bk: -.05 }),
   lose: P({ lean: -.35, sp: -.45, hd: -.5, lz: .3, le: .4, rz: .2, re: .3, az: .8, ak: -.9, bz: -.1, bk: -.8 }),
 };

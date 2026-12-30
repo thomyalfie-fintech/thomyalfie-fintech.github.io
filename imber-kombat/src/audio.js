@@ -36,6 +36,9 @@ export function sfx(k, l = 1) {
   else if (k === 'ko') { tone(t, 82, 24, 1.6, 1); hiss(t, 1.3, .35, 1600, 90, 'lowpass'); }
   else if (k === 'gong') { for (const [m, a] of [[1, .3], [2.02, .16], [2.74, .12], [4.1, .06]]) tone(t, 98 * m, 95 * m, 2.2 / Math.sqrt(m), a); hiss(t, .1, .2, 800, 300); }
   else if (k === 'ready') { tone(t, 520, 1040, .2, .14, 'triangle'); }
+  else if (k === 'coin') { tone(t, 988, 988, .08, .12, 'square'); tone(t + .08, 1319, 1319, .3, .12, 'square'); }
+  else if (k === 'break') { hiss(t, .22, .6, 3200, 500, 'bandpass', .8); tone(t, 320, 70, .16, .4, 'square'); }
+  else if (k === 'no') tone(t, 160, 110, .16, .16, 'square');
   else if (k === 'ui') tone(t, 380, 520, .06, .14, 'triangle');
 }
 export function music(on, bpm = 104) { musicOn = on; tempo = bpm; if (ac) next = Math.max(next, ac.currentTime + .05); }

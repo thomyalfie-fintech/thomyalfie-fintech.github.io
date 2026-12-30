@@ -3,18 +3,23 @@ const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(4217);
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 export const glowTex = canvas(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, '#fff'); r.addColorStop(.25, 'rgba(255,255,255,.55)'); r.addColorStop(.6, 'rgba(255,255,255,.12)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
 
-export function buildStage(scene, renderer) {
-  scene.background = new THREE.Color(0x0a141c); scene.fog = new THREE.Fog(0x12222c, 11, 46);
+// Colour grading inside the tone mapping step, so it costs no extra pass: cold shadows, warm lights, a little more contrast
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
+  vec3 c = ACESFilmicToneMapping( color ); float l = dot( c, vec3( .2126, .7152, .0722 ) );
+  c *= mix( vec3( .88, 1.01, 1.12 ), vec3( 1.07, 1.0, .9 ), smoothstep( .04, .7, l ) ); c = mix( vec3( l ), c, 1.1 ); c = mix( c, c * c * ( 3. - 2. * c ), .32 ); return clamp( c, 0., 1. ); }`);
+export function buildStage(real, renderer) {
+  const scene = new THREE.Group(); real.add(scene);
+  real.background = new THREE.Color(0x0a141c); real.fog = new THREE.Fog(0x12222c, 11, 46);
   // reflejos: un cuarto oscuro con paneles cálidos y fríos
   const env = new THREE.Scene(); const panel = (c, i, x, y, z, w, h) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
   env.background = new THREE.Color(0x0d1a22); panel(0x9fd0ff, 5, 0, 7, -5, 9, 3); panel(0xff8a3a, 7, -8, 2, 1, 2, 4); panel(0xff8a3a, 7, 8, 2, 1, 2, 4); panel(0x6fa9c9, 1.6, 0, 6, 8, 12, 4);
-  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, .04).texture; scene.environmentIntensity = .75; pm.dispose();
+  const pm = new THREE.PMREMGenerator(renderer); real.environment = pm.fromScene(env, .04).texture; real.environmentIntensity = .75; pm.dispose();
 
-  scene.add(new THREE.HemisphereLight(0x7fa6bf, 0x241a14, 1.0));
+  real.add(new THREE.HemisphereLight(0x7fa6bf, 0x241a14, 1.0));
   const key = new THREE.DirectionalLight(0xffe2c4, 2.5); key.position.set(-3.5, 7.5, 6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
-  Object.assign(key.shadow.camera, { left: -6.5, right: 6.5, top: 5, bottom: -3, near: 1, far: 20 }); key.shadow.bias = -.0012; key.shadow.normalBias = .03; scene.add(key);
-  const rimA = new THREE.DirectionalLight(0x8fd0ff, 2.6); rimA.position.set(3, 5, -7); scene.add(rimA);
-  const rimB = new THREE.DirectionalLight(0xff8b45, 1.3); rimB.position.set(-7, 2.5, -3); scene.add(rimB);
+  Object.assign(key.shadow.camera, { left: -6.5, right: 6.5, top: 5, bottom: -3, near: 1, far: 20 }); key.shadow.bias = -.0012; key.shadow.normalBias = .03; real.add(key);
+  const rimA = new THREE.DirectionalLight(0x8fd0ff, 2.6); rimA.position.set(3, 5, -7); real.add(rimA);
+  const rimB = new THREE.DirectionalLight(0xff8b45, 1.3); rimB.position.set(-7, 2.5, -3); real.add(rimB);
 
   // piso de losas mojadas
   const seedTiles = (g, w, h, rough) => {
@@ -72,8 +77,16 @@ export function buildStage(scene, renderer) {
   const M = 34, ringG = new THREE.RingGeometry(.8, 1, 18); ringG.rotateX(-Math.PI / 2); const rip = new THREE.InstancedMesh(ringG, new THREE.MeshBasicMaterial({ color: 0x9ccbdc, transparent: true, opacity: .22, depthWrite: false }), M); rip.frustumCulled = false; scene.add(rip);
   const rr = Array.from({ length: M }, () => ({ x: 0, z: 0, t: rnd() })), mt = new THREE.Matrix4();
   let bolt = 6; const base = key.intensity;
+  // lobby backdrop: amber light through rain
+  const lob = canvas(1024, 512, (g, w, h) => {
+    const q = g.createRadialGradient(w / 2, h * .42, 20, w / 2, h * .42, w * .62); q.addColorStop(0, '#ffc45e'); q.addColorStop(.35, '#e8872a'); q.addColorStop(.75, '#8a3a14'); q.addColorStop(1, '#3a160c'); g.fillStyle = q; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 90; i++) { const x = rnd() * w * 1.3, y = rnd() * h - 60, l = 60 + rnd() * 260; g.strokeStyle = `rgba(255,200,120,${.03 + rnd() * .1})`; g.lineWidth = .6 + rnd() * 2.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x - l * .3, y + l); g.stroke(); }
+    g.globalCompositeOperation = 'source-over'; g.lineWidth = 16; g.strokeStyle = 'rgba(255,238,200,.5)'; g.beginPath(); g.arc(w / 2, h * .42, 142, 0, 7); g.stroke();
+    g.fillStyle = 'rgba(255,238,200,.5)'; g.beginPath(); g.moveTo(w / 2, h * .42 - 112); g.bezierCurveTo(w / 2 + 24, h * .42 - 60, w / 2 + 72, h * .42 - 20, w / 2 + 72, h * .42 + 32); g.arc(w / 2, h * .42 + 32, 72, 0, Math.PI); g.bezierCurveTo(w / 2 - 72, h * .42 - 20, w / 2 - 24, h * .42 - 60, w / 2, h * .42 - 112); g.fill();
+  });
+  const lobby = new THREE.Mesh(new THREE.PlaneGeometry(19, 9.5), new THREE.MeshBasicMaterial({ map: lob, fog: false, toneMapped: false })); lobby.position.set(0, 1.05, -5); lobby.visible = false; real.add(lobby);
   return {
-    key, back,
+    key, back, set lobby(v) { lobby.visible = v; scene.visible = !v; }, group: scene, wall: lobby,
     flash() { bolt = 0; },
     update(dt, time, cx, calm) {
       rs.forEach((r, i) => { r.y -= r.v * dt; if (r.y < 0) { r.y += 10; r.x = rnd() * 22 - 11; } const k = i * 6, x = r.x + cx * .6; rp[k] = x; rp[k + 1] = r.y; rp[k + 2] = r.z; rp[k + 3] = x + r.l * .12; rp[k + 4] = r.y + r.l; rp[k + 5] = r.z; }); rg.attributes.position.needsUpdate = true;

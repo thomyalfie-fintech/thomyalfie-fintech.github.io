@@ -1,4 +1,4 @@
-import { IN, MOVES, SUPER } from './sim.js';
+import { IN, moveOf, SUPER } from './sim.js';
 const LV = [
   { react: .12, press: .35, wait: [26, 60], chain: .25, anti: .1 },
   { react: .45, press: .62, wait: [14, 34], chain: .6, anti: .4 },
@@ -14,7 +14,7 @@ export function createAI(level) {
     // reacción a un ataque nuevo del rival
     if (o.st === 'atk' && o.t === 3 && seen !== key) {
       seen = key;
-      const m = MOVES[o.mv];
+      const m = moveOf(S.d[1 - i], o.mv);
       if (d < m.reach + 900 && r() < L.react) guard = m.s + m.a + 6;
       if (m.air && d < 1300 && r() < L.anti) { left = 6; plan = IN.D; tapKey(IN.P | IN.D); }
     }
@@ -30,6 +30,8 @@ export function createAI(level) {
     if (left-- > 0) return plan;
     left = L.wait[0] + Math.floor(r() * (L.wait[1] - L.wait[0])); plan = 0;
     if (o.st === 'down' || o.st === 'getup') { plan = d < 1200 ? back : 0; left = 16; return plan; }
+    const wp = f.wd ? S.d[i].wpn : null;
+    if (wp && r() < .3 * L.press && (wp.m.shot ? d > 1400 : d < wp.m.reach + 150 && d > wp.m.reach * .45)) { tapKey(IN.W); left = 14; return 0; }
     if (d > 2100) { if (r() < .28 * L.press) { tapKey(IN.S); left = 30; } else plan = r() < .16 ? fwd | IN.U : fwd; return plan; }
     if (d > 1150) {
       const q = r();

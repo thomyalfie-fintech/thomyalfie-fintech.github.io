@@ -1,9 +1,9 @@
 import { IN } from './sim.js';
 // Teclado y pantalla táctil terminan en las mismas acciones.
-const KEYS = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D', KeyA: 'P', KeyS: 'K', KeyD: 'B', KeyF: 'S', KeyG: 'X' };
+const KEYS = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D', KeyA: 'P', KeyS: 'K', KeyD: 'B', KeyF: 'S', KeyG: 'X', KeyE: 'W' };
 const held = new Set(); let dir = 0, tapped = 0;
 export function bindInput(app) {
-  addEventListener('keydown', e => { const k = KEYS[e.code]; if (!k) return; if (!e.target.closest?.('section')) e.preventDefault(); if (!e.repeat) { held.add(k); tapped |= IN[k]; } });
+  addEventListener('keydown', e => { const k = KEYS[e.code]; if (!k) return; if (e.target.closest?.('section')) return; e.preventDefault(); if (!e.repeat) { held.add(k); tapped |= IN[k]; } });
   addEventListener('keyup', e => held.delete(KEYS[e.code]));
   const zone = document.getElementById('stickzone'), stick = document.getElementById('stick'), nub = stick.firstElementChild; let id = null, cx = 0, cy = 0;
   // el juego puede estar girado 90°: se pasa del punto de la pantalla al punto del juego
