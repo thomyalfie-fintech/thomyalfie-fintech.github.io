@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Imber Kombat</title>
+<meta name="description" content="Juego de pelea entre amigos">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Imber">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a141c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <div id="shade"></div>
+
+  <div id="hud" hidden>
+    <div class="side a"><div class="who"><b class="nm"></b><span class="wins"><i></i><i></i></span></div><div class="hp"><i class="lag"></i><i class="now"></i></div></div>
+    <button id="pause" aria-label="Pausa"><span id="clock">60</span><small>pausa</small></button>
+    <div class="side b"><div class="who"><b class="nm"></b><span class="wins"><i></i><i></i></span></div><div class="hp"><i class="lag"></i><i class="now"></i></div></div>
+    <div class="mt a"><i></i><b>SUPER</b></div><div class="mt b"><i></i><b>SUPER</b></div>
+    <div class="combo a"></div><div class="combo b"></div>
+  </div>
+  <div id="say" aria-live="polite"></div>
+  <div id="superband"><span></span></div>
+  <div id="pow"></div>
+
+  <div id="pad" hidden>
+    <div id="stickzone"><div id="stick"><i></i></div></div>
+    <button class="k" data-k="P" id="kP">Piña</button>
+    <button class="k" data-k="K" id="kK">Patada</button>
+    <button class="k" data-k="B" id="kB">Bloqueo</button>
+    <button class="k" data-k="S" id="kS">Especial</button>
+    <button class="k" data-k="X" id="kX">Super</button>
+  </div>
+
+  <section id="menu" hidden>
+    <div class="left">
+      <h1>Imber<br>Kombat</h1>
+      <button class="go" id="fight">Pelear</button>
+      <div class="two"><button id="train">Practicar</button><button id="help">Cómo se juega</button></div>
+    </div>
+    <div class="right">
+      <h2>Tu luchador</h2>
+      <div id="chars"></div>
+      <div id="stats"></div>
+      <h2>Rival</h2>
+      <div class="seg" id="level"></div>
+      <h2>Golpes</h2>
+      <div class="seg" data-style></div>
+    </div>
+  </section>
+
+  <section id="paused" class="sheet" hidden>
+    <h2 class="big">Pausa</h2>
+    <button class="go" id="resume">Seguir</button>
+    <h2>Golpes</h2><div class="seg" data-style></div>
+    <div class="two"><button id="mute"></button><button id="quit">Salir al menú</button></div>
+  </section>
+
+  <section id="end" class="sheet" hidden>
+    <h2 class="big" id="endmsg"></h2>
+    <button class="go" id="again">Revancha</button>
+    <div class="two"><button id="endmenu">Cambiar luchador</button></div>
+  </section>
+
+  <section id="how" class="sheet" hidden>
+    <h2 class="big">Cómo se juega</h2>
+    <dl>
+      <dt>Moverte</dt><dd>Palanca a los costados. Arriba salta, abajo se agacha.</dd>
+      <dt>Combo</dt><dd>Piña, piña, piña. También piña, piña, patada.</dd>
+      <dt>Gancho</dt><dd>Abajo y piña. Levanta al rival y le podés seguir pegando.</dd>
+      <dt>Barrida</dt><dd>Abajo y patada.</dd>
+      <dt>Agarre</dt><dd>Si el rival bloquea pegado a vos: palanca hacia él y piña.</dd>
+      <dt>Super</dt><dd>Cuando se llena la barra de abajo, tocá el botón que brilla.</dd>
+    </dl>
+    <button class="go" id="howok">Entendido</button>
+  </section>
+  <div id="load">Imber Kombat</div>
+  <div id="dbg" hidden></div>
+</div>
+<script src="game.js"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
