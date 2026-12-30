@@ -1,0 +1,55 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { measure, dress } from './tailor.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+// A friend's own 3D model, driven by the same joints as the placeholder fighters.
+// The rig keeps the maths (poses, springs, contact); here its rotations are copied onto the model's skeleton.
+const Q = THREE.Quaternion, V = THREE.Vector3, DOWN = new V(0, -1, 0), YAW = new Q().setFromAxisAngle(new V(0, 1, 0), Math.PI / 2);
+const MODELS = {};
+export const hasModel = id => MODELS[id];
+export async function loadModels(ids) {
+  await Promise.all(ids.map(async id => { try {
+    const { scene } = await new GLTFLoader().loadAsync(`fighters/${id}.glb`); scene.updateMatrixWorld(true);
+    const b = {}, pos = {}, bind = {}; scene.traverse(o => { if (o.isBone) { b[o.name] = o; pos[o.name] = o.getWorldPosition(new V()); bind[o.name] = o.getWorldQuaternion(new Q()); } });
+    const seg = (x, y) => pos[x].distanceTo(pos[y]), rest = {};
+    for (const n in b) rest[n] = YAW.clone().multiply(bind[n]);
+    // limbs: the T-pose is folded so that arms and legs hang straight down, which is the rig's zero pose
+    for (const s of ['Left', 'Right']) for (const [n, to] of [['Arm', 'ForeArm'], ['ForeArm', 'Hand'], ['UpLeg', 'Leg'], ['Leg', 'Foot']]) { const d = pos[s + to].clone().sub(pos[s + n]).normalize().applyQuaternion(YAW); rest[s + n] = new Q().setFromUnitVectors(d, DOWN).multiply(rest[s + n]); }
+    const P = pos;
+    const cloth = measure(scene, pos), k = cloth.skull, H = P.Head;
+    // where the placeholder's skull (used to place hats, hair and glasses) has to go to match this one
+    const sx = (k.max.z - k.min.z) / .212, sz = (k.max.x - k.min.x) / .178, sy = (k.max.y - cloth.chin) / .264;
+    MODELS[id] = { scene, rest, cloth, head: { s: [sx, sy, sz], p: [(k.max.z + k.min.z) / 2 - H.z + .006 * sx, k.max.y - H.y - .2526 * sy, 0] }, dim: { TH: seg('LeftUpLeg', 'LeftLeg'), SH: seg('LeftLeg', 'LeftFoot'), UA: seg('LeftArm', 'LeftForeArm'), FA: seg('LeftForeArm', 'LeftHand'), hw: (P.LeftUpLeg.x - P.RightUpLeg.x) / 2, hy: P.LeftUpLeg.y - P.Hips.y, sw: (P.LeftArm.x - P.RightArm.x) / 2,
+      spine: P.Spine.y - P.Hips.y, arm: P.LeftArm.y - P.Spine.y, head: P.Head.y - P.Spine.y, ankle: P.LeftFoot.y } };
+  } catch (e) { console.warn('model', id, e.message); } }));
+}
+const a = new Q(), v = new V();
+export class Body {
+  constructor(m, look, covered) {
+    this.m = m; this.o = clone(m.scene); this.b = {}; this.mats = []; this.cut = []; const own = new Map();
+    this.o.traverse(o => {
+      if (o.isBone) this.b[o.name] = o; if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
+      if (!own.has(o.material)) { const c = o.material.clone(); own.set(o.material, c); this.mats.push(c); } o.material = own.get(o.material);
+      const [kind, slot] = o.name.split('_'); if (slot === 'accessory') return; const worn = look[slot] === 'own';
+      if (kind === 'slot') o.visible = worn && !(slot === 'hair' && covered); if (kind === 'under') o.visible = !worn;
+    });
+    let sk; this.o.traverse(o => { if (o.isSkinnedMesh) sk = o.skeleton; }); for (const g of dress(m.cloth, look, sk)) { this.o.add(g); this.mats.push(g.material); this.cut.push(g); }
+    // inside a closed shoe only the shin is left, so no toes poke out
+    if (!['own', 'barefoot', 'flops'].includes(look.shoes)) this.o.traverse(o => { if (o.name !== 'under_shoes') return; const g = o.geometry, n = new THREE.BufferGeometry(), y = g.attributes.position, ix = [], lim = m.dim.ankle; for (const k in g.attributes) n.setAttribute(k, g.attributes[k].clone()); for (let i = 0; i < g.index.count; i += 3) { const t = [0, 1, 2].map(k => g.index.getX(i + k)); if (t.every(q => y.getY(q) > lim - .02)) ix.push(...t); } n.setIndex(ix); o.geometry = n; this.cut.push(o); });
+    this.w = {}; for (const n in this.b) this.w[n] = new Q();
+  }
+  dispose() { this.cut.forEach(o => o.geometry.dispose()); this.o.removeFromParent(); this.mats.forEach(x => { if (this.cut.some(o => o.material === x)) x.map?.dispose(); }); }
+  set(n, q) { const b = this.b[n]; this.w[n].copy(q).multiply(this.m.rest[n]); b.quaternion.copy(this.w[b.parent.name] || a.identity()).invert().multiply(this.w[n]); }
+  keep(n) { const b = this.b[n]; this.w[n].copy(this.w[b.parent.name]).multiply(b.quaternion); }
+  sync(h) {
+    const hip = h.pz.quaternion.clone().multiply(h.py.quaternion), low = h.pz.quaternion.clone().multiply(h.sz.quaternion), top = low.clone().multiply(h.sy.quaternion), head = low.clone().multiply(h.hd.quaternion).multiply(h.hy.quaternion), t = new Q();
+    this.b.Hips.position.set(0, 0, 0); this.set('Hips', hip); this.set('Spine', t.slerpQuaternions(hip, top, .35)); this.set('Spine1', t.slerpQuaternions(hip, top, .7)); this.set('Spine2', top); this.set('Neck', t.slerpQuaternions(top, head, .5)); this.set('Head', head);
+    for (const [s, A, L] of [['Left', h.L, h.A], ['Right', h.R, h.B]]) {
+      this.keep(s + 'Shoulder'); t.copy(top).multiply(A.j.quaternion); this.set(s + 'Arm', t); t.multiply(A.e.quaternion); this.set(s + 'ForeArm', t); this.keep(s + 'Hand');
+      t.copy(hip).multiply(L.j.quaternion); this.set(s + 'UpLeg', t); t.multiply(L.k.quaternion); this.set(s + 'Leg', t); t.multiply(L.f.quaternion); this.set(s + 'Foot', t); this.keep(s + 'ToeBase');
+    }
+    // the spine bends in three places: bring the rig's shoulders and head to where the model really has them
+    this.o.updateMatrixWorld(true); const go = (bone, j) => { v.setFromMatrixPosition(this.b[bone].matrixWorld); j.parent.worldToLocal(v); j.position.copy(v); };
+    go('LeftArm', h.L.j); go('RightArm', h.R.j); go('Head', h.hd); h.pz.updateMatrixWorld(true);
+  }
+}

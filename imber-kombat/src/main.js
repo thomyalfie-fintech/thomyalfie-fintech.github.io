@@ -3,6 +3,7 @@ import { create, step, moveOf, SUPER, IN } from './sim.js';
 import { createAI } from './ai.js';
 import { CHARS, SPECIAL, charOf } from './chars.js';
 import { Rig, animate, LIMB } from './rig.js';
+import { loadModels } from './model.js';
 import { buildStage } from './stage.js';
 import { FX } from './fx.js';
 import { bindInput, readInput } from './input.js';
@@ -77,10 +78,10 @@ function toCloset(market) { shop = market; mode = 'closet'; lobby(true); tab = m
 function wear(slot, id) { const l = { ...myLook(save.me), [slot]: id }; setRig(0, charOf(save.me), l); if (slot === 'pose') { S.f[0].st = 'win'; S.f[0].t = 0; } else S.f[0].st = 'hero'; if (slot === 'fx') { fx.setStyle(fx.styleOf(id)); fx.burst(-1.2, 1.2, 1, 3); fx.burst(-1.2, 1.2, -1, 3); } }
 function drawCloset() {
   const l = myLook(save.me), lv = levelOf(save.xp), color = tab === 'c1' || tab === 'c2'; $('#purse').innerHTML = `${money(save.coins)} &nbsp; Level ${lv}`;
-  $('#tabs').replaceChildren(...SLOTS.filter(s => !shop || !/^c\d/.test(s.id)).sort((a, b) => shop ? (b.id === 'weapon') - (a.id === 'weapon') : 0).map(s => { const b = el('button', s.id === tab ? 'on' : '', s.name); b.onclick = () => { ok(); tab = s.id; trying = null; wear(tab, myLook(save.me)[tab]); drawCloset(); $('#items').scrollTop = 0; }; return b; }));
+  $('#tabs').replaceChildren(...SLOTS.filter(s => (s.id !== 'beard' || !charOf(save.me).plain) && (!shop || !/^c\d/.test(s.id))).sort((a, b) => shop ? (b.id === 'weapon') - (a.id === 'weapon') : 0).map(s => { const b = el('button', s.id === tab ? 'on' : '', s.name); b.onclick = () => { ok(); tab = s.id; trying = null; wear(tab, myLook(save.me)[tab]); drawCloset(); $('#items').scrollTop = 0; }; return b; }));
   const list = $('#items'), top = list.scrollTop;
   if (color) list.replaceChildren(...COLORS.map(k => { const b = el('button', 'sw' + (l[tab] === k ? ' on' : '')); b.style.background = '#' + k.toString(16).padStart(6, '0'); b.setAttribute('aria-label', 'Colour ' + k.toString(16)); b.onclick = () => { ok(); setLook(save.me, { ...l, [tab]: k }); wear(tab, k); drawCloset(); }; return b; }));
-  else { const it = ofSlot(tab).filter(i => shop ? !owns(i) : owns(i)); list.replaceChildren(...it.map(i => { const lock = lv < i.lvl, on = shop ? trying === i.id : l[tab] === i.id, b = el('button', (on ? 'on' : '') + (lock ? ' lock' : ''), `${i.name}<small>${shop ? (lock ? 'Level ' + i.lvl : money(i.price)) : on ? 'Wearing' : ''}</small>`); b.onclick = () => { ok(); trying = i.id; if (!shop) setLook(save.me, { ...l, [tab]: i.id }); wear(tab, i.id); drawCloset(); }; return b; })); if (!it.length) list.append(el('p', '', 'You already own everything here.')); }
+  else { const it = ofSlot(tab, charOf(save.me)).filter(i => shop ? !owns(i) : owns(i)); list.replaceChildren(...it.map(i => { const lock = lv < i.lvl, on = shop ? trying === i.id : l[tab] === i.id, b = el('button', (on ? 'on' : '') + (lock ? ' lock' : ''), `${i.name}<small>${shop ? (lock ? 'Level ' + i.lvl : money(i.price)) : on ? 'Wearing' : ''}</small>`); b.onclick = () => { ok(); trying = i.id; if (!shop) setLook(save.me, { ...l, [tab]: i.id }); wear(tab, i.id); drawCloset(); }; return b; })); if (!it.length) list.append(el('p', '', 'You already own everything here.')); }
   list.scrollTop = top; const D = $('#detail'); D.replaceChildren(); const id = shop ? trying : l[tab], it = !color && id && item(tab, id);
   if (it?.slot === 'weapon') D.append(el('div', 'spec', ['Strength', 'Speed', 'Reach', 'Durability'].map((n, k) => `<span>${n}</span><i style="--v:${it.bars[k] * 10}%"></i>`).join('') + `<p>${it.trait}. ${it.dur} hits per round.</p><p><b>Strong against:</b> ${COND[it.good].toLowerCase()}</p><p class="bad"><b>Weak against:</b> ${COND[it.bad].toLowerCase()}. ${it.weak}.</p>`));
   if (shop && it) { const b = el('button', 'go'), lock = lv < it.lvl, poor = save.coins < it.price; b.disabled = lock || poor; b.textContent = lock ? `Reach level ${it.lvl} to unlock` : poor ? `You need ${it.price - save.coins} more coins` : `Buy for ${it.price}`; b.onclick = () => { if (!buy(it)) return; A.sfx('coin'); setLook(save.me, { ...myLook(save.me), [tab]: it.id }); trying = null; toast(`${it.name} is yours, and you are wearing it.`); fx.burst(-1.2, 1.3, 1, 3); fx.burst(-1.2, 1.3, -1, 3); drawCloset(); }; D.append(b); }
@@ -100,7 +101,7 @@ function resume() { mode = 'play'; A.music(true, 112); readInput(); show(''); la
 document.addEventListener('visibilitychange', () => { if (document.hidden && !net) pause(); });
 function finish(w) {
   mode = 'end'; clearInput(); say(''); A.music(true, 84); const won = w === me, r = reward(won, !!net, level, S.perfect && won); $('#endmsg').textContent = won ? 'You win!' : `${chars[1 - me].name} wins`;
-  $('#prize').innerHTML = `<b class="coin">+${r.coins} coins</b> &nbsp; +${r.xp} XP` + (r.up ? `<br>Level ${r.level}!` + (r.gifts.length ? ` Unlocked: <b>${r.gifts.map(g => g.name).join(', ')}</b>` : '') + ' New items in the market.' : ''); if (r.up) setTimeout(() => A.sfx('coin'), 400);
+  $('#prize').innerHTML = `<b class="coin">+${r.coins} coins</b> &nbsp; +${r.xp} XP` + (r.up ? `<br>Level ${r.level}!` + (r.gifts.length ? ` Unlocked: <b>${r.gifts.map(g => g.name).join(', ')}</b>.` : '') + ' New items in the market.' : ''); if (r.up) setTimeout(() => A.sfx('coin'), 400);
   $('#again').disabled = false; $('#again').textContent = 'Rematch'; show('end');
 }
 /* ---------- online ---------- */
@@ -225,4 +226,4 @@ function frame(now) {
 }
 // portraits first, a few per frame so the loading screen stays alive
 if (debug) window.IK = { get S() { return S; }, get rigs() { return rigs; }, get mode() { return mode; }, get rb() { return rb; }, get net() { return net; }, IN, save, store, fx, cam, frame, tick, toMenu, toSelect, toCloset, startTrain, startCpu, setRig, CHARS, ITEMS, baseLook, randomLook, begin, setTab(t) { tab = t; drawCloset(); }, setAI(f) { ai = f; }, force(f) { forced = f; }, stop() { renderer.setAnimationLoop(null); } };
-let nP = 0; (function warm() { const c = CHARS[nP++]; if (c) { portrait(c, c.id === save.me ? myLook(c.id) : baseLook(c)); setTimeout(warm, 0); return; } toMenu(); renderer.setAnimationLoop(frame); readHash(); requestAnimationFrame(() => { $('#load').classList.add('off'); if (debug) window.IK.ready = true; }); })();
+let nP = 0; loadModels(CHARS.filter(c => c.plain).map(c => c.id)).then(function warm() { const c = CHARS[nP++]; if (c) { portrait(c, c.id === save.me ? myLook(c.id) : baseLook(c)); setTimeout(warm, 0); return; } toMenu(); renderer.setAnimationLoop(frame); readHash(); requestAnimationFrame(() => { $('#load').classList.add('off'); if (debug) window.IK.ready = true; }); });
