@@ -1,5 +1,5 @@
 // The ten fighters. Strength, agility, intelligence and resistance go from 1 to 10.
-// PROVISIONAL (invented, adding up to 24) until Thomas sends each friend's real ones. Real so far: Thomy, Gasti, Yair, Roy, Shadma, Damian, Tapi, Polak. mh = height the 3D model was made at, when it is not the real one.
+// PROVISIONAL (invented, adding up to 24) until Thomas sends each friend's real ones. Real: Thomy, Gasti, Yair, Roy, Roi, Rotem, Shadma, Damian, Tapi, Polak. mh = height the 3D model was made at, when it is not the real one.
 const f = (id, name, str, agi, int, res, special, c1, c2, css, look, plain, real) => ({ id, name, weight: 78, height: 178, str, agi, int, res, special, c1, c2, glow: css, css: '#' + css.toString(16).padStart(6, '0'), look, plain, ...real });
 export const SPECIAL = { bolt: 'Energy Wave', rush: 'Bull Rush', spin: 'Cyclone Kick', quake: 'Ground Quake' };
 export const CHARS = [
@@ -15,8 +15,10 @@ export const CHARS = [
   f('roy', 'ROY', 9, 4, 10, 3, 'rush', 0xb5281b, 0x1c1c20, 0xff7a3c, { hair: 'own', top: 'own', bottom: 'own', shoes: 'own', gloves: 'own' },
     { hair: 'curly', top: 'tank', bottom: 'joggers', shoes: 'boots', gloves: 'wraps' },
     { weight: 80, height: 181, sup: 'sky', supName: 'Sky Punch' }),
-  f('roi', 'ROI', 6, 7, 5, 6, 'quake', 0x6a4bc4, 0x1d1a2c, 0xb494ff, { hair: 'side', top: 'tank', bottom: 'joggers' }),
-  f('rotem', 'ROTEM', 5, 7, 7, 5, 'bolt', 0xd1477a, 0x271a22, 0xff86b4, { hair: 'short', top: 'tee', bottom: 'shorts' }),
+  f('roi', 'ROI', 8, 6, 7, 5, 'quake', 0x6a4bc4, 0x1d1a2c, 0xb494ff, { hair: 'side', beard: 'stubble', top: 'tee', bottom: 'board', shoes: 'sneakers', gloves: 'none' }, undefined,
+    { weight: 84, height: 187, sup: 'mind', supName: 'Mind Blast', whiteTee: true }),
+  f('rotem', 'ROTEM', 6, 2, 7, 3, 'bolt', 0x9c2140, 0x23408e, 0xff86b4, { hair: 'short', beard: 'goatee', top: 'tee', bottom: 'jeans', shoes: 'sneakers', gloves: 'none' }, undefined,
+    { weight: 82, height: 183, sup: 'code', supName: 'Code Crash' }),
   f('shadma', 'SHADMA', 4, 9, 6, 9, 'quake', 0x8a5a2b, 0xc9a13a, 0xf0a860, { hair: 'own', top: 'own', bottom: 'own', shoes: 'own', gloves: 'none' },
     { hair: 'curly', top: 'tee', bottom: 'joggers', shoes: 'sneakers', gloves: 'none' },
     { weight: 65, height: 160, sup: 'yell', supName: 'Big Scream' }),

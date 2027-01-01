@@ -41,6 +41,15 @@ export const POSE = {
   yellH: P({ lean: -.42, yaw: -1.25, sy: .6, sp: -.15, hd: .5, lz: -.8, lx: .7, le: .1, rz: -.95, rx: .7, re: .1, az: 1.0, ak: -.95, bz: -.7, bk: -.15, ox: .12 }),
   earsA: P({ lean: .12, yaw: -.3, sy: 0, sp: .1, hd: .1, lz: 1.9, lx: .55, le: 2.45, rz: 1.9, rx: .55, re: 2.45, az: .6, ak: -.6, bz: -.35, bk: -.5, ox: -.04 }),
   ears: P({ lean: .3, yaw: -.3, sy: 0, sp: .15, hd: -.2, lz: 1.9, lx: .55, le: 2.45, rz: 1.9, rx: .55, re: 2.45, az: .7, ak: -.9, bz: -.5, bk: -.7, ox: -.1 }),
+  // Mind Blast: fingers on the temples, eyes closed, and the head does the rest. float* is the rival's side.
+  mind: P({ lean: 0, yaw: -1.0, sy: .1, sp: .02, hd: .02, lz: 2.1, lx: .16, le: 2.17, rz: 1.47, rx: .04, re: 2.13, az: .22, ak: -.2, bz: -.2, bk: -.2, ox: -.05 }),
+  mindP: P({ lean: -.14, yaw: -1.0, sy: .1, sp: .02, hd: .02, lz: 2.1, lx: .16, le: 2.17, rz: 1.47, rx: .04, re: 2.13, az: .3, ak: -.28, bz: -.18, bk: -.22, ox: .02 }),
+  floatA: P({ lean: .25, yaw: -.4, sy: .1, sp: .2, hd: .3, lz: .6, lx: 1.0, le: .4, rz: .2, rx: 1.0, re: .5, az: .3, ak: -.5, bz: -.2, bk: -.9, ox: 0 }),
+  floatB: P({ lean: .5, yaw: -.4, sy: -.2, sp: .35, hd: .5, lz: .9, lx: 1.2, le: .2, rz: .5, rx: 1.2, re: .3, az: .7, ak: -.9, bz: .1, bk: -1.2, ox: -.05 }),
+  // Code Crash: types at full speed, lifts one hand and slams Enter
+  code: P({ lean: -.02, yaw: -.85, sy: .1, sp: -.1, hd: -.28, lz: .55, lx: .1, le: 1.05, rz: .55, rx: .1, re: 1.05, az: .4, ak: -.45, bz: -.3, bk: -.35, ox: -.2 }),
+  codeU: P({ lean: .1, yaw: -.85, sy: -.25, sp: .08, hd: .05, lz: .55, lx: .1, le: 1.05, rz: 2.7, rx: .3, re: .7, az: .35, ak: -.4, bz: -.35, bk: -.35, ox: -.22 }),
+  codeE: P({ lean: -.25, yaw: -.85, sy: .35, sp: -.22, hd: -.1, lz: .5, lx: .25, le: 1.2, rz: .75, rx: .02, re: .7, az: .7, ak: -.75, bz: -.45, bk: -.4, ox: -.1 }),
   // Comet Kick
   flyLo: P({ lean: .22, yaw: .1, sy: .1, sp: -.1, bz: 1.0, bk: -.05, bf: 1.2, az: -.28, ak: -.15, lz: .7, le: 1.8, rz: -.2, re: 1.4, hd: -.1 }),
   flyHi: P({ lean: .62, yaw: .1, sy: .1, sp: -.2, bz: 1.35, bk: -.02, bf: 1.35, az: -.68, ak: -.08, lz: .4, le: 1.6, rz: -.6, re: 1.0, hd: -.3 }),

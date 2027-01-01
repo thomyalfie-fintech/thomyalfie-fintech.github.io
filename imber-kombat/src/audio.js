@@ -29,6 +29,8 @@ export function sfx(k, l = 1) {
   if (k === 'swing') hiss(t, .13 + l * .02, .16 + l * .04, 700 * v, 2400 * v, 'bandpass', 1.4);
   else if (k === 'hit') { tone(t, (190 - l * 22) * v, 42, .14 + l * .06, .55 + l * .12); hiss(t, .06 + l * .03, .5 + l * .08, 2600 * v, 500, 'lowpass'); if (l >= 3) { tone(t, 72, 28, .5, .8); hiss(t, .35, .25, 900, 120, 'lowpass'); } }
   else if (k === 'yell') { const d = l > 2 ? .75 : .16; for (const m of [1, 1.5, 2.02]) tone(t, 300 * m * v, (l > 2 ? 520 : 380) * m, d, .13, 'sawtooth'); hiss(t, d, .18, 1200, 2600, 'bandpass', 2); }
+  else if (k === 'key') { hiss(t, l > 2 ? .09 : .03, l > 2 ? .6 : .22, 3200 * v, 1800, 'bandpass', 2); if (l > 2) tone(t, 180, 70, .14, .4, 'square'); }
+  else if (k === 'mind') { tone(t, 620 * v, 940, .3, .12); tone(t + .03, 930 * v, 470, .34, .08, 'triangle'); }
   else if (k === 'block') { tone(t, 420 * v, 210, .09, .22, 'square'); hiss(t, .07, .3, 3800, 1500); }
   else if (k === 'land') { tone(t, 95, 40, .12, .3 * l); hiss(t, .1, .12 * l, 700, 200, 'lowpass'); }
   else if (k === 'shot') { tone(t, 260, 900, .22, .16, 'triangle'); hiss(t, .4, .3, 600, 3500); }

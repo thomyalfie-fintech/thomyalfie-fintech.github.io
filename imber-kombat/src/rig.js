@@ -24,6 +24,14 @@ function bake(root) {
     for (const [m, l] of by) { if (l.length < 2) continue; const gs = l.map(c => { c.updateMatrix(); let g = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone(); for (const k in g.attributes) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); g.applyMatrix4(c.matrix); return g; }); const g = mergeGeometries(gs); if (!g) continue; l.forEach(c => { n.remove(c); c.geometry.dispose(); }); const o = mesh(g, m); o.castShadow = l.some(c => c.castShadow); n.add(o); }
   });
 }
+function buildLaptop() {
+  const g = new THREE.Group(), shell = new THREE.MeshStandardMaterial({ color: 0xaeb4bb, metalness: .7, roughness: .35 }), keys = new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: .7 }), c = document.createElement('canvas'); c.width = 256; c.height = 160;
+  const x = c.getContext('2d'), map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; const scr = new THREE.MeshBasicMaterial({ map, fog: false }), add = (w, h, d, m, px, py, pz, p = g) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(px, py, pz); p.add(o); return o; };
+  add(.3, .018, .44, shell, 0, 0, 0); add(.17, .008, .4, keys, .04, .012, 0); const lid = new THREE.Group(); lid.position.set(.15, .005, 0); lid.rotation.z = -.35; g.add(lid); add(.014, .3, .44, shell, 0, .15, 0, lid); const s = new THREE.Mesh(new THREE.PlaneGeometry(.41, .27), scr); s.position.set(-.009, .15, 0); s.rotation.y = -PI / 2; lid.add(s);
+  const drop = new THREE.Mesh(new THREE.CircleGeometry(.035, 20), new THREE.MeshBasicMaterial({ color: 0xffc94a, fog: false })); drop.position.set(.009, .16, 0); drop.rotation.y = PI / 2; lid.add(drop);
+  let last = -1; g.userData.draw = t => { if (t === last || t % 2) return; last = t; x.fillStyle = '#06140c'; x.fillRect(0, 0, 256, 160); for (let r = 0; r < 9; r++) { const q = (r + (t >> 1)) * 37 % 11; x.fillStyle = r % 3 ? '#5dff9b' : '#ffd166'; x.fillRect(10 + (q % 4) * 14, 8 + r * 17, 50 + q * 13, 8); } map.needsUpdate = true; };
+  return g;
+}
 const HAIRCOL = 0x3a2516, SKIN = 0xd09a76;
 
 export class Rig {
@@ -62,7 +70,7 @@ export class Rig {
     /* ---- torso ---- */
     h.sz = node(h.pz, 0, D ? D.spine : .06 * H, 0); h.sy = node(h.sz); const TL = SP + CH;
     const torso = (inf, m, from = 0, to = 1, phi = [0, PI * 2]) => { const prof = [[0, .128], [.18, .13], [.4, .15], [.62, .172], [.78, .172], [.9, .135], [1, .07]], pts = []; for (let i = 0; i <= 20; i++) { const t = from + (to - from) * i / 20; let k = 0; while (k < 5 && prof[k + 1][0] < t) k++; const f = (t - prof[k][0]) / (prof[k + 1][0] - prof[k][0]); pts.push(new THREE.Vector2((prof[k][1] + (prof[k + 1][1] - prof[k][1]) * (f * f * (3 - 2 * f)) + inf) * K, t * TL)); } const o = mesh(new THREE.LatheGeometry(pts, 26, ...phi), m); o.scale.set(.78, 1, 1.2); return o; };
-    const T = L.top, tee = { tee: A, tank: A, hoodie: A, hawaii: T === 'hawaii' ? surf('cloth', 0xffffff, { map: floral(L.c1) }) : 0, gi: white, vest: dark, tux: surf('cloth', 0x17181c), armor: gold }[T]; if (tee) mats.push(tee);
+    const T = L.top, tee = { tee: c.whiteTee ? white : A, tank: A, hoodie: A, hawaii: T === 'hawaii' ? surf('cloth', 0xffffff, { map: floral(L.c1) }) : 0, gi: white, vest: dark, tux: surf('cloth', 0x17181c), armor: gold }[T]; if (tee) mats.push(tee);
     h.sy.add(torso(0, skin));
     const pec = (m, o = 0) => { for (const s of [1, -1]) h.sy.add(at(ball(.092 * K, m, .4 + o, .72, 1.04), .1 * K, TL * .7, s * .083 * K, 0, 0, .1)); };
     pec(skin); if (T === 'bare' || T === 'vest') { for (let r = 0; r < 3; r++) for (const s of [1, -1]) h.sy.add(at(ball(.036 * K, skin, .3, .85, .95), (.098 + r * .004) * K, TL * (.16 + r * .135), s * .033 * K)); for (const s of [1, -1]) h.sy.add(at(ball(.012, surf('skin', 0xa86a50), .5, 1, 1), .142 * K, TL * .67, s * .1 * K)); }
@@ -95,6 +103,7 @@ export class Rig {
     h.sy.add(at(limb(.13 * H, [.052 * H, .054 * H, .068 * K], skin), 0, TL + .07 * H, 0));
     h.hd = node(h.sz, 0, D ? D.head : TL + .05 * H, 0); h.hy = node(h.hd); const q = M ? node(h.hy, ...M.head.p) : h.hy; if (M) q.scale.set(...M.head.s.map(s => s / H)); const HD = (o, x, y, z, ...r) => { at(o, x * H, y * H, z * H, ...r); q.add(o); return o; };
     if (!M && c.sup === 'yell') { this.mouth = mesh(new THREE.SphereGeometry(.034 * H, 16, 12), new THREE.MeshStandardMaterial({ color: 0x3a0b0e, roughness: .6 })); this.mouth.userData.keep = 1; HD(this.mouth, .088, .045, 0); this.mouth.visible = false; }
+    if (!M && c.sup === 'mind') this.lids = [1, -1].map(s => { const l = HD(ball(.0178 * H, skin, .74, .8, 1.12), .0885, .124, s * .037); l.userData.keep = 1; l.visible = false; return l; });
     const face = q.children.length; HD(ball(.105 * H, skin, 1, 1.12, .84, 26, 20), -.006, .135, 0); HD(ball(.08 * H, skin, 1.02, 1.0, .82, 22, 16), .02, .065, 0); HD(ball(.03 * H, skin, .9, .7, 1.1), .078, .012, 0);
     for (const s of [1, -1]) { HD(ball(.026 * H, skin, .7, 1.25, .42), -.006, .105, s * .09); HD(ball(.0155 * H, surf('skin', 0xf4f1ec, { roughness: .2 }), .7, .72, 1.1), .087, .124, s * .037); HD(ball(.0078 * H, new THREE.MeshStandardMaterial({ color: 0x1d120c, roughness: .15 }), .6, 1, 1), .0975, .1235, s * .036); HD(mesh(new THREE.BoxGeometry(.016 * H, .011 * H, .042 * H), hair), .095, .147, s * .037, s * -.2, s * -.25, 0); }
     const nose = mesh(new THREE.ConeGeometry(.0165 * H, .05 * H, 10), skin); HD(nose, .104, .102, 0, 0, 0, .28); HD(ball(.0145 * H, skin, 1, .8, 1.25), .112, .083, 0);
@@ -159,6 +168,14 @@ export class Rig {
     const A = (a, z, x, e, s) => { a.j.rotation.set(-s * x, -c, z); a.e.rotation.z = e; }; A(h.L, g('lz'), p.lx, g('le'), -1); A(h.R, g('rz'), p.rx, g('re'), 1); this.wrist.rotation.z = p.w - PI / 2;
     const G = (l, z, x, k, f, s) => { l.j.rotation.set(-s * x, -y, z); l.k.rotation.z = k; const flat = -(lean + z + k), n = 'f' + s, w = f === null ? max(-.9, min(.9, flat)) : f - .9; this[n] = (this[n] ?? 0) + (w - (this[n] ?? 0)) * .5; l.f.rotation.z = this[n]; }; G(h.A, g('az'), p.ax, g('ak'), p.af, -1); G(h.B, g('bz'), p.bx, g('bk'), p.bf, 1);
   }
+  // the laptop of Code Crash, held in front of the belly
+  type(on, t, dt) {
+    if (!on && !this.lap) return; if (!this.lap) { this.lap = buildLaptop(); this.h.sy.add(this.lap); this.lap.scale.setScalar(.001); }
+    const k = this.lap.scale.x + ((on ? this.H : .001) - this.lap.scale.x) * min(1, dt * 20); this.lap.scale.setScalar(k); this.lap.visible = k > .05; this.lap.position.set(.38 * this.H, .135 * this.H, 0);
+    if (on) this.lap.userData.draw(t); if (this.body && on !== !!this.typing) this.body.slap(on, 0); this.typing = on;
+  }
+  // closes the eyes and points the index fingers (Mind Blast); models may bring "eyes_closed" and "point" morphs for it
+  think(on) { if (on === !!this.thinking) return; this.thinking = on; if (this.lids) this.lids.forEach(l => { l.visible = on; }); if (this.body) this.body.think(on); }
   // opens the mouth and swells the head (Big Scream); models may bring a "shout" morph for it
   shout(a, big, dt) {
     const q = this.mo ||= { a: 0, b: 0 }; if (!a && !big && q.a < .01 && Math.abs(q.b) < .01) { if (!q.on) return; q.a = q.b = 0; q.on = 0; } else { const w = min(1, dt * 22); q.a += (a - q.a) * w; q.b += (big - q.b) * w; q.on = 1; }
@@ -217,16 +234,26 @@ export function animate(rig, f, d, moveOf, dt, time) {
   if (f.st === 'sa' && rig.c.sup === 'yell') { const T = f.t, on = !(T % 9 > 1 && T % 9 < 5); if (T < 48) { g = POSE[on ? 'yell' : 'yellA']; rate = 40; shout = on ? .8 : .15; } else if (T < 68) { g = POSE.yellW; rate = 12; shout = .2; big = -.06; } else if (T < 94) { g = Object.assign(tmp, POSE.yellH); g.hd += sin(T * 2.3) * .05; rate = 40; shout = 1; big = .6; } else { g = POSE.stance; rate = 14; } }
   if (rig.heldBy === 'yell' && rig.held < 74) { const T = rig.held; g = Object.assign(tmp, POSE[T % 9 > 1 && T % 9 < 5 || T > 50 ? 'earsA' : 'ears']); g.lean += sin(T * 2.6) * .03; rate = 30; }
   rig.shout(shout, big, dt);
+  // Mind Blast: barely moves, while the rival is shaken, lifted and thrown by thought alone
+  const mind = f.st === 'sa' && rig.c.sup === 'mind' && f.t < 96;
+  if (mind) { const T = f.t, push = T < 48 ? !(T % 9 > 1 && T % 9 < 6) : T > 70 && T < 80; g = Object.assign(tmp, POSE[push ? 'mindP' : 'mind']); if (T > 48 && T < 74) { const q = (T - 48) / 26; g.hd += sin(T * 2.7) * .035 * q; g.sp += .1 * q; } rate = push ? 34 : 18; }
+  rig.think(mind);
+  if (rig.heldBy === 'mind' && rig.held < 74) { const T = rig.held; g = Object.assign(tmp, POSE[T % 9 > 1 && T % 9 < 6 ? 'floatA' : 'floatB']); g.lean += sin(T * 2.2) * .05; rate = 26; lift = (T < 48 ? .22 * T / 48 : .22 + .75 * sin((T - 48) / 26 * PI / 2)) + .03 * sin(T * .5); }
   // Comet Kick: low and high kicks, three steps back, a full turn in the air and a long kick, flat as an arrow
   let whirl = null;
   if (f.st === 'sa' && rig.c.sup === 'fly') { const T = f.t; if (T < 48) { const up = (T / 9 | 0) % 2; g = POSE[T % 9 > 1 && T % 9 < 6 ? 'kickA' : up ? 'flyHi' : 'flyLo']; rate = 46; } else if (T < 57) { g = POSE.flyW; rate = 24; } else if (T < 86) { const q = (T - 57) / 17; g = T < 67 ? POSE.flyT : T < 79 ? POSE.flyK : POSE.crouch; rate = T < 67 ? 26 : 40; whirl = T < 68 ? (T - 57) / 11 * 2 : 0; lift = T < 74 ? 1.02 * sin(min(1, q * 1.5) * PI / 2) - .12 * max(0, q - .67) * 3 : .9 * (1 - ((T - 74) / 12) ** 2); } else { g = T < 96 ? POSE.crouch : POSE.stance; rate = 18; } }
+  // Code Crash: the laptop comes out, the fingers fly, and Enter sends it all at once
+  const code = f.st === 'sa' && rig.c.sup === 'code' && f.t < 94;
+  if (code) { const T = f.t; if (T < 62) { g = Object.assign(tmp, POSE.code); g.lz += .1 * sin(T * 1.9); g.rz += .1 * sin(T * 2.3 + 2); g.lx += .08 * sin(T * 1.1); g.rx += .08 * sin(T * 1.3); g.hd += .05 * sin(T * .9); rate = 44; } else { g = T < 72 ? POSE.codeU : POSE.codeE; rate = T < 72 ? 24 : 60; } }
+  rig.type(code, f.t, dt);
+  if (rig.heldBy === 'code' && rig.held < 74) { const T = rig.held; g = Object.assign(tmp, POSE[T % 9 > 1 && T % 9 < 6 ? 'hitHi' : 'hitMid']); g.ox = (T % 3 - 1) * (T > 48 ? .07 : .035); g.lean += sin(T * 3.1) * .06; rate = 60; }
   const lock = f.st === 'sa' && rig.c.sup === 'lock', held = rig.heldBy === 'lock' ? rig.held : -1;
   if (lock) { const T = f.t; if (T < 52) { g = POSE[T % 9 > 1 && T % 9 < 6 ? 'lockA' : 'lock']; rate = 34; } else if (T < 72) { g = POSE.lockT; rate = 20; } else { g = T < 92 ? POSE.lockE : POSE.stance; rate = T < 92 ? 40 : 14; } }
   if (held >= 0 && held < 74) { g = Object.assign(tmp, POSE[held % 9 > 1 && held % 9 < 6 && held < 52 ? 'heldA' : 'held']); rate = 30; if (held > 54) { const q = (held - 54) / 20; g.lean = -1.15 - 4.7 * q; g.ox = .16 + .5 * sin(q * PI); lift = 1.25 * sin(q * PI) * (1 - .25 * q); rate = 60; } }
   else if (rig.p.lean < -3) rig.p.lean += PI * 2;
   const slapping = f.st === 'sa' && rig.c.sup === 'slap' && f.t < 92; let spin = null;
   if (f.st === 'sa' && rig.c.sup === 'slap') { const T = f.t; if (T < 48) { const back = (T / 9 | 0) % 2, load = T % 9 > 1 && T % 9 < 6; g = POSE[load ? (back ? 'slapF' : 'slapA') : (back ? 'slapB' : 'slapF')]; rate = 46; } else if (T < 72) { g = POSE.slapW; rate = 20; if (T >= 58) spin = (T - 58) / 14 * 2; } else { g = T < 92 ? POSE.slapH : POSE.stance; rate = T < 92 ? 48 : 14; if (T < 80) spin = 0; } }
-  rig.free = slapping || (rig.heldBy === 'yell' && rig.held < 74) || (f.st === 'sa' && rig.c.sup === 'yell' && f.t < 94) || (lock && f.t < 92) || (held >= 0 && held < 74); if (rig.body) rig.body.slap(slapping, slapping && f.t > 50 ? min(1, (f.t - 50) / 14) : 0);
+  rig.free = slapping || mind || code || (rig.heldBy === 'code' && rig.held < 74) || (rig.heldBy === 'mind' && rig.held < 74) || (rig.heldBy === 'yell' && rig.held < 74) || (f.st === 'sa' && rig.c.sup === 'yell' && f.t < 94) || (lock && f.t < 92) || (held >= 0 && held < 74); if (rig.body) rig.body.slap(slapping, slapping && f.t > 50 ? min(1, (f.t - 50) / 14) : 0);
   // Flying Knee: five knees in the clinch, a step back, and a long leap with the knee in front
   if (f.st === 'sa' && rig.c.sup === 'knee') { const T = f.t; if (T < 48) { g = POSE[T % 9 > 1 && T % 9 < 6 ? 'kneeA' : ((T + 1) / 9 | 0) % 2 ? 'kneeR' : 'kneeL']; rate = 46; } else if (T < 62) { g = POSE.headW; rate = 22; } else if (T < 84) { g = POSE.kneeF; rate = 24; lift = T < 74 ? .85 * sin((T - 62) / 12 * PI * .62) : .79 * (1 - ((T - 74) / 10) ** 2); } else { g = T < 92 ? POSE.crouch : POSE.stance; rate = 18; } }
   // Sky Punch: five punches, a leap out of the screen, and one huge punch on the way down
