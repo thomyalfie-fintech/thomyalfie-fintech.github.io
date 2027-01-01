@@ -3,8 +3,9 @@
 const f = (id, name, str, agi, int, res, special, c1, c2, css, look, plain, real) => ({ id, name, weight: 78, height: 178, str, agi, int, res, special, c1, c2, glow: css, css: '#' + css.toString(16).padStart(6, '0'), look, plain, ...real });
 export const SPECIAL = { bolt: 'Energy Wave', rush: 'Bull Rush', spin: 'Cyclone Kick', quake: 'Ground Quake' };
 export const CHARS = [
-  f('thomy', 'THOMY', 5, 3, 8, 6, 'bolt', 0x1f6fb0, 0x16232e, 0x4fd2ff, { hair: 'short', top: 'tank', bottom: 'shorts', shoes: 'sneakers', gloves: 'none' }, undefined,
-    { weight: 83, height: 181, sup: 'fly', supName: 'Comet Kick', whites: true }),
+  f('thomy', 'THOMY', 5, 3, 8, 6, 'bolt', 0x1f6fb0, 0x16232e, 0x4fd2ff, { hair: 'own', top: 'own', bottom: 'own', shoes: 'own', gloves: 'none' },
+    { hair: 'short', top: 'tank', bottom: 'shorts', shoes: 'sneakers', gloves: 'none' },
+    { weight: 83, height: 181, sup: 'fly', supName: 'Comet Kick' }),
   f('gasti', 'GASTI', 5, 3, 7, 2, 'rush', 0x2e8b57, 0x20262a, 0x5fe39a, { hair: 'own', top: 'own', bottom: 'own', shoes: 'own', gloves: 'none' },
     { hair: 'curly', beard: 'mustache', top: 'tee', bottom: 'shorts', shoes: 'sneakers', gloves: 'none' },
     { weight: 73, height: 180, sup: 'knee', supName: 'Flying Knee' }),
