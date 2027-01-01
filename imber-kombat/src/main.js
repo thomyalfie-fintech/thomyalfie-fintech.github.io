@@ -151,11 +151,11 @@ function events(list) {
   for (const e of list) {
     const x = (e.x ?? 0) / 1000; let y = (e.y ?? 0) / 1000;
     if (e.k === 'hit') {
-      const own = /^super/.test(e.mv) && chars[e.i].sup; if (own && e.mv === 'superhit') y = { head: 1.5, butt: .95, sky: 1.35, knee: 1.1, slap: 1.55, lock: .7, fly: 1.25 }[own];
+      const own = /^super/.test(e.mv) && chars[e.i].sup; if (own && e.mv === 'superhit') y = { head: 1.5, butt: .95, sky: 1.35, knee: 1.1, slap: 1.55, lock: .7, fly: 1.25, yell: 1.45 }[own];
       const vic = 1 - e.i, d = S.f[vic].x >= S.f[e.i].x ? 1 : -1; useFx(e.i); fx.burst(x, y, d, e.lvl, /super|shot/.test(e.mv) ? chars[e.i].glow : 0); rigs[vic].flashColor = chars[e.i].glow; rigs[vic].flash = calm ? .3 : 1;
       rigs[vic].impulse(y > 1.2, .5 + e.lvl * .28); let lb = own ? 0 : LIMB[e.mv]; if (Array.isArray(lb)) lb = lb[e.n]; if (lb) rigs[e.i].contact(lb, x, y);
       shake([0, .16, .3, .5, .95][e.lvl]); A.sfx('hit', e.lvl); if (vic === me || e.lvl > 2) buzz(12 * e.lvl); if (e.lvl >= 3) fx.shock(x, y, chars[e.i].glow, e.lvl === 4 ? 1.9 : 1);
-      if (own && e.mv === 'superend') pow(x, y + .3, { head: 'Bonk!', butt: 'Ka-boing!', sky: 'Ka-pow!', knee: 'Crunch!', slap: 'Slap!', lock: 'Ippon!', fly: 'Kaboom!' }[own]); else if (e.eff) pow(x, y, e.eff > 0 ? 'Effective!' : 'Weak…'); else if (looks[e.i].fx === 'comic' && e.lvl > 1) pow(x, y); if (e.mv === 'superend') stage.flash();
+      if (own && e.mv === 'superend') pow(x, y + .3, { head: 'Bonk!', butt: 'Ka-boing!', sky: 'Ka-pow!', knee: 'Crunch!', slap: 'Slap!', lock: 'Ippon!', fly: 'Kaboom!', yell: 'AAAAH!' }[own]); else if (e.eff) pow(x, y, e.eff > 0 ? 'Effective!' : 'Weak…'); else if (looks[e.i].fx === 'comic' && e.lvl > 1) pow(x, y); if (e.mv === 'superend') stage.flash();
     } else if (e.k === 'block') { fx.flash(x, y, .8, 0xbfe9ff, .12); fx.ring(x, y, .55, 0xbfe9ff); rigs[1 - e.i].impulse(1, .25); shake(.08 * e.lvl); A.sfx('block'); }
     else if (e.k === 'swing') { if (e.lvl) A.sfx('swing', e.lvl); }
     else if (e.k === 'broke') { fx.burst(x, y, 1, 3, 0xc08a4e); fx.burst(x, y, -1, 2, 0xc08a4e); A.sfx('break'); if (e.i === me) toast('Your weapon broke! It comes back next round.'); }
@@ -214,7 +214,9 @@ function frame(now) {
     r.root.position.set(x / 1000 + jit, 0, i ? -.03 : .03); r.root.rotation.y = 0; r.flip.scale.x = f.face;
     if (posing) { if (f.st !== 'win') f.st = 'hero'; f.t++; r.root.position.set(mode === 'closet' ? -1.2 : i ? 1.95 : -1.95, 0, 0); r.root.rotation.y = mode === 'closet' ? -1.2 + Math.sin(time * .5) * (tab === 'back' ? 2.6 : .35) : i ? 1.15 : -1.15; if (mode === 'closet' && i) r.root.visible = false; }
     r.flip.position.x = r.p.ox * f.face; if (mode === 'menu') f.st = 'idle';
-    { const o = S.f[1 - i]; r.held = fighting && f.st === 'sv' && o.st === 'sa' && chars[1 - i].sup === 'lock' ? o.t : -1; }
+    { const o = S.f[1 - i]; const by = chars[1 - i].sup; r.heldBy = fighting && f.st === 'sv' && o.st === 'sa' && ['lock', 'yell'].includes(by) ? by : ''; r.held = r.heldBy ? o.t : -1;
+      // sound waves, from the mouth outwards
+      if (fighting && sd > 0 && f.st === 'sa' && chars[i].sup === 'yell' && f.t !== r.wave) { r.wave = f.t; const T = f.t, big = T > 66 && T < 90; if (big ? T % 3 === 0 : T < 48 && T % 9 === 7) fx.ring(x / 1000 + f.face * (big ? .45 + (T % 9) * .1 : .55), chars[i].height * .0082, big ? 1.5 : .6, chars[i].glow); if (T === 67 || (T < 48 && T % 9 === 6)) A.sfx('yell', big ? 3 : 1); } }
     if (sd > 0) { animate(r, f, S.d[i], moveOf, S.freeze > 0 && cam.cine <= 0 ? sd * .4 : sd, time); r.secondary(sd, f.vx, f.face); }
     r.ground(y / 1000); if (fighting && sd > 0) r.solve(f.face, S.freeze ? sd * .3 : sd);
     if (r.weapon) r.weapon.visible = !(fighting && r.free) && (mode === 'closet' ? tab === 'weapon' || !shop : true) && !(fighting && (!f.wd || (looks[i].weapon === 'flop' && S.shots.some(s => s.o === i)))) && !(f.st === 'win' && ['flex', 'clap', 'nap'].includes(looks[i].pose));

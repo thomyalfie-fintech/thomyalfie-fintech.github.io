@@ -45,6 +45,7 @@ export class Body {
   set(n, q) { const b = this.b[n]; this.w[n].copy(q).multiply(this.m.rest[n]); b.quaternion.copy(this.w[b.parent.name] || a.identity()).invert().multiply(this.w[n]); }
   // open hands for a slap; the slapping one grows for the last hit
   slap(on, big) { if (!on && !this.open) return; this.open = on; this.o.traverse(o => { const i = o.morphTargetDictionary?.fist; if (i !== undefined) o.morphTargetInfluences[i] = on ? 0 : 1; }); this.b.LeftHand.scale.setScalar(1 + big * 1.3); }
+  shout(a, k) { this.o.traverse(o => { const i = o.morphTargetDictionary?.shout; if (i !== undefined) o.morphTargetInfluences[i] = a; }); this.b.Head.scale.setScalar(k); }
   keep(n) { const b = this.b[n]; this.w[n].copy(this.w[b.parent.name]).multiply(b.quaternion); }
   sync(h) {
     const hip = h.pz.quaternion.clone().multiply(h.py.quaternion), low = h.pz.quaternion.clone().multiply(h.sz.quaternion), top = low.clone().multiply(h.sy.quaternion), head = low.clone().multiply(h.hd.quaternion).multiply(h.hy.quaternion), t = new Q();
