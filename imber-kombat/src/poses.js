@@ -34,6 +34,10 @@ export const POSE = {
   charge: P({ lean: .16, yaw: -.1, sy: 0, sp: .24, hd: -.3, lz: .35, lx: 1.15, le: 1.75, rz: .35, rx: 1.15, re: 1.75, az: .55, ax: .3, ak: -.75, bz: -.3, bx: .3, bk: -.6 }),
   smashA: P({ lean: .25, sp: .3, sy: .2, lz: 2.9, le: .6, rz: 2.9, re: .6, az: .5, ak: -.8, bz: -.4, bk: -.4 }),
   smash: P({ lean: -.6, sp: -.35, sy: .2, lz: 1.2, le: .1, rz: 1.2, re: .1, az: 1.2, ak: -1.4, bz: -.5, bk: -.3, ox: .15 }),
+  // Sky Punch: coil, leap very high with the fist pulled back, come down fist first
+  skyUp: P({ lean: .05, yaw: -.3, sy: .6, sp: .2, hd: -.3, lz: 2.7, le: .2, rz: -.5, re: 1.9, az: 1.2, ak: -1.7, bz: -.25, bk: -.5 }),
+  skyTop: P({ lean: -.1, yaw: -.5, sy: -.7, sp: .25, hd: -.25, lz: 1.5, le: .2, rz: -1.1, re: 1.9, az: 1.6, ak: -2.0, bz: .3, bk: -1.9 }),
+  skyHit: P({ lean: -.72, yaw: -.1, sy: 1.25, sp: -.2, hd: .4, lz: -.5, le: 1.2, rz: 1.55, rx: 0, re: 0, az: 1.1, ak: -1.6, bz: -.35, bk: -.5, ox: .05 }),
   // Headbutt: grabs the rival by the shoulders, rears back, and ends with a flying one
   headA: P({ lean: .22, yaw: -.2, sy: 0, sp: .38, hd: .35, lz: 1.35, lx: .12, le: .45, rz: 1.35, rx: .12, re: .45, az: .6, ak: -.5, bz: -.25, bk: -.55, ox: 0 }),
   head: P({ lean: -.34, yaw: -.2, sy: 0, sp: -.5, hd: -.5, lz: 1.5, lx: .2, le: 1.0, rz: 1.5, rx: .2, re: 1.0, az: .85, ak: -.75, bz: -.55, bk: -.2, ox: .2 }),

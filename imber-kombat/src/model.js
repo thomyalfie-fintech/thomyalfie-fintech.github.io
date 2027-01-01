@@ -6,7 +6,10 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 // The rig keeps the maths (poses, springs, contact); here its rotations are copied onto the model's skeleton.
 const Q = THREE.Quaternion, V = THREE.Vector3, DOWN = new V(0, -1, 0), YAW = new Q().setFromAxisAngle(new V(0, 1, 0), Math.PI / 2);
 const MODELS = {};
-export const hasModel = id => MODELS[id];
+export function hasModel(c) {
+  const m = MODELS[c.id], k = c.height / (c.mh || c.height); if (!m || k === 1) return m;
+  return { ...m, k, dim: Object.fromEntries(Object.entries(m.dim).map(([n, v]) => [n, v * k])), head: { s: m.head.s.map(v => v * k), p: m.head.p.map(v => v * k) } };
+}
 export async function loadModels(ids) {
   await Promise.all(ids.map(async id => { try {
     const { scene } = await new GLTFLoader().loadAsync(`fighters/${id}.glb`); scene.updateMatrixWorld(true);
@@ -26,7 +29,7 @@ export async function loadModels(ids) {
 const a = new Q(), v = new V();
 export class Body {
   constructor(m, look, covered) {
-    this.m = m; this.o = clone(m.scene); this.b = {}; this.mats = []; this.cut = []; const own = new Map();
+    this.m = m; this.o = clone(m.scene); this.o.scale.setScalar(m.k || 1); this.b = {}; this.mats = []; this.cut = []; const own = new Map();
     this.o.traverse(o => {
       if (o.isBone) this.b[o.name] = o; if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
       if (!own.has(o.material)) { const c = o.material.clone(); own.set(o.material, c); this.mats.push(c); } o.material = own.get(o.material);
@@ -35,7 +38,7 @@ export class Body {
     });
     let sk; this.o.traverse(o => { if (o.isSkinnedMesh) sk = o.skeleton; }); for (const g of dress(m.cloth, look, sk)) { this.o.add(g); this.mats.push(g.material); this.cut.push(g); }
     // inside a closed shoe only the shin is left, so no toes poke out
-    if (!['own', 'barefoot', 'flops'].includes(look.shoes)) this.o.traverse(o => { if (o.name !== 'under_shoes') return; const g = o.geometry, n = new THREE.BufferGeometry(), y = g.attributes.position, ix = [], lim = m.dim.ankle; for (const k in g.attributes) n.setAttribute(k, g.attributes[k].clone()); for (let i = 0; i < g.index.count; i += 3) { const t = [0, 1, 2].map(k => g.index.getX(i + k)); if (t.every(q => y.getY(q) > lim - .02)) ix.push(...t); } n.setIndex(ix); o.geometry = n; this.cut.push(o); });
+    if (!['own', 'barefoot', 'flops'].includes(look.shoes)) this.o.traverse(o => { if (o.name !== 'under_shoes') return; const g = o.geometry, n = new THREE.BufferGeometry(), y = g.attributes.position, ix = [], lim = m.dim.ankle / (m.k || 1); for (const k in g.attributes) n.setAttribute(k, g.attributes[k].clone()); for (let i = 0; i < g.index.count; i += 3) { const t = [0, 1, 2].map(k => g.index.getX(i + k)); if (t.every(q => y.getY(q) > lim - .02)) ix.push(...t); } n.setIndex(ix); o.geometry = n; this.cut.push(o); });
     this.w = {}; for (const n in this.b) this.w[n] = new Q();
   }
   dispose() { this.cut.forEach(o => o.geometry.dispose()); this.o.removeFromParent(); this.mats.forEach(x => { if (this.cut.some(o => o.material === x)) x.map?.dispose(); }); }

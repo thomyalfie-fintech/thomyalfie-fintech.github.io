@@ -151,11 +151,11 @@ function events(list) {
   for (const e of list) {
     const x = (e.x ?? 0) / 1000; let y = (e.y ?? 0) / 1000;
     if (e.k === 'hit') {
-      const own = /^super/.test(e.mv) && chars[e.i].sup; if (own && e.mv === 'superhit') y = own === 'head' ? 1.5 : .95;
+      const own = /^super/.test(e.mv) && chars[e.i].sup; if (own && e.mv === 'superhit') y = { head: 1.5, butt: .95, sky: 1.35 }[own];
       const vic = 1 - e.i, d = S.f[vic].x >= S.f[e.i].x ? 1 : -1; useFx(e.i); fx.burst(x, y, d, e.lvl, /super|shot/.test(e.mv) ? chars[e.i].glow : 0); rigs[vic].flashColor = chars[e.i].glow; rigs[vic].flash = calm ? .3 : 1;
       rigs[vic].impulse(y > 1.2, .5 + e.lvl * .28); let lb = own ? 0 : LIMB[e.mv]; if (Array.isArray(lb)) lb = lb[e.n]; if (lb) rigs[e.i].contact(lb, x, y);
       shake([0, .16, .3, .5, .95][e.lvl]); A.sfx('hit', e.lvl); if (vic === me || e.lvl > 2) buzz(12 * e.lvl); if (e.lvl >= 3) fx.shock(x, y, chars[e.i].glow, e.lvl === 4 ? 1.9 : 1);
-      if (own && e.mv === 'superend') pow(x, y + .3, own === 'head' ? 'Bonk!' : 'Ka-boing!'); else if (e.eff) pow(x, y, e.eff > 0 ? 'Effective!' : 'Weak…'); else if (looks[e.i].fx === 'comic' && e.lvl > 1) pow(x, y); if (e.mv === 'superend') stage.flash();
+      if (own && e.mv === 'superend') pow(x, y + .3, { head: 'Bonk!', butt: 'Ka-boing!', sky: 'Ka-pow!' }[own]); else if (e.eff) pow(x, y, e.eff > 0 ? 'Effective!' : 'Weak…'); else if (looks[e.i].fx === 'comic' && e.lvl > 1) pow(x, y); if (e.mv === 'superend') stage.flash();
     } else if (e.k === 'block') { fx.flash(x, y, .8, 0xbfe9ff, .12); fx.ring(x, y, .55, 0xbfe9ff); rigs[1 - e.i].impulse(1, .25); shake(.08 * e.lvl); A.sfx('block'); }
     else if (e.k === 'swing') { if (e.lvl) A.sfx('swing', e.lvl); }
     else if (e.k === 'broke') { fx.burst(x, y, 1, 3, 0xc08a4e); fx.burst(x, y, -1, 2, 0xc08a4e); A.sfx('break'); if (e.i === me) toast('Your weapon broke! It comes back next round.'); }
@@ -197,7 +197,7 @@ function drawCam(dt, time) {
   if (mode === 'menu') { tx = Math.sin(time * .25) * .5; ty = 1.25; tz = 5.6; lx = 0; ly = 1.12; k = 3; }
   else if (mode === 'select') { tx = lx = 0; ty = .82; ly = .72; tz = 4.5; k = 5; } else if (mode === 'closet') { const hd = ['hair', 'beard', 'hat', 'face'].includes(tab), ft = tab === 'shoes'; tx = lx = hd ? -.42 : ft ? -.5 : .28; ty = ly = hd ? 1.62 : ft ? .35 : .98; tz = hd ? 2.2 : ft ? 2.5 : 4.2; if (hd || ft) { const w = 2 * tz * Math.tan(camera.fov * Math.PI / 360) * camera.aspect; tx = lx = -1.2 + w * .29; } k = 6; }
   else if (cam.cine > 0) { cam.cine -= dt; const f = S.f[cam.who]; tx = xs[cam.who] + f.face * 1.35; ty = 1.0; tz = 3.0; lx = xs[cam.who] + f.face * .1; ly = 1.28; k = 13; }
-  else if (S.f.some(f => f.st === 'sa')) { const i = S.f[0].st === 'sa' ? 0 : 1; if (S.f[i].t < 90) { tx = mid - S.f[i].face * .9; ty = 1.0; tz = 4.0; ly = 1.12 + top * .2; } }
+  else if (S.f.some(f => f.st === 'sa')) { const i = S.f[0].st === 'sa' ? 0 : 1; const up = chars[i].sup === 'sky' ? Math.max(0, rigs[i].lift || 0) : 0; if (S.f[i].t < 90) { tx = mid - S.f[i].face * .9; ty = 1.0 + up * .5; tz = 4.0 + up * 1.15; ly = 1.12 + top * .2 + up * .52; if (up) k = 20; } }
   else if ((S.phase === 'ko' || S.phase === 'end') && S.winner >= 0) { const q = S.phase === 'end' || S.pt > 65 ? S.winner : 1 - S.winner; tx = xs[q] + .4; tz = 4.1; ty = 1.15; lx = xs[q]; ly = S.pt > 65 || S.phase === 'end' ? 1.1 : .9; k = 3.5; }
   const q = 1 - Math.exp(-k * dt); cam.x += (tx - cam.x) * q; cam.y += (ty - cam.y) * q; cam.z += (tz - cam.z) * q; cam.lx += (lx - cam.lx) * q; cam.ly += (ly - cam.ly) * q;
   cam.shake = Math.max(0, cam.shake - dt * 2.4); const s = cam.shake ** 2 * .22, n = p => Math.sin(time * 71 + p) * .6 + Math.sin(time * 113 + p * 3) * .4;

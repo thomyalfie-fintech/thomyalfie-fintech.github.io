@@ -28,7 +28,7 @@ const HAIRCOL = 0x3a2516, SKIN = 0xd09a76;
 
 export class Rig {
   constructor(c, look) {
-    const M = hasModel(c.id), D = M?.dim; if (!M) for (const s in look) if (look[s] === 'own') look = { ...look, [s]: c.plain?.[s] ?? 'none' };
+    const M = hasModel(c), D = M?.dim; if (!M) for (const s in look) if (look[s] === 'own') look = { ...look, [s]: c.plain?.[s] ?? 'none' };
     const H = c.height / 180, W = Math.cbrt(c.weight / (76 * H)) ** 1.6, K = H * W; this.H = H; this.c = c; this.look = look; const worn = look; if (M) look = { ...look, top: 'own', shoes: 'own', bottom: look.bottom === 'kilt' ? 'kilt' : 'own', gloves: ['boxing', 'mitts'].includes(look.gloves) ? look.gloves : 'own' }; // the tailor makes the rest
     const skin = surf('skin', SKIN), hair = surf('knit', HAIRCOL, { roughness: .75 }), A = surf('cloth', look.c1), B = surf('cloth', look.c2), white = surf('cloth', 0xeeebe3), dark = surf('leather', 0x1e1c1d), metal = surf('metal', 0xb9bfc4), gold = surf('metal', 0xe0a83a);
     this.root = new THREE.Group(); this.flip = node(this.root); const h = this.h = {}; h.pz = node(this.flip); h.py = node(h.pz);
@@ -204,6 +204,8 @@ export function animate(rig, f, d, moveOf, dt, time) {
   // Butt Slam: same timing and damage as any super, different show. Turn round, five bumps, jump, sit on the rival.
   let turn = 0, lift = 0;
   if (f.st === 'sa' && rig.c.sup === 'butt') { const T = f.t; turn = T < 90 ? 1 : 0; if (T < 48) { g = POSE[T % 9 > 1 && T % 9 < 6 ? 'buttA' : 'butt']; rate = 46; } else if (T < 57) { g = POSE.buttA; rate = 24; } else if (T < 81) { g = POSE.sit; rate = 20; const q = min(1, (T - 57) / 17); lift = T < 74 ? sin(q * PI * .72) * 1.15 : .89 * (1 - (T - 74) / 7); } else { g = T < 90 ? POSE.buttA : POSE.stance; rate = 16; } }
+  // Sky Punch: five punches, a leap out of the screen, and one huge punch on the way down
+  if (f.st === 'sa' && rig.c.sup === 'sky') { const T = f.t; if (T < 48) { g = POSE[(T / 9 | 0) % 2 ? (T % 9 > 1 && T % 9 < 6 ? 'jabA' : 'jab') : (T % 9 > 1 && T % 9 < 6 ? 'crossA' : 'cross')]; rate = 50; } else if (T < 53) { g = POSE.upperA; rate = 34; } else if (T < 82) { const q = (T - 53) / 21; g = T < 60 ? POSE.skyUp : T < 70 ? POSE.skyTop : POSE.skyHit; rate = T < 70 ? 20 : 60; lift = T < 74 ? .62 * q + 7.4 * q * (1 - q) * (1 - .25 * q) : .62 * (1 - ((T - 74) / 8) ** 2); } else { g = T < 94 ? POSE.quake : POSE.stance; rate = 20; } }
   // Headbutt: five short ones, a step back, and one flying with the whole body
   if (f.st === 'sa' && rig.c.sup === 'head') { const T = f.t; if (T < 48) { g = POSE[T % 9 > 1 && T % 9 < 6 ? 'headA' : 'head']; rate = 46; } else if (T < 64) { g = POSE.headW; rate = 20; } else if (T < 82) { g = POSE.headF; rate = 30; lift = T < 74 ? 1.12 * sin((T - 64) / 10 * PI / 2) : 1.12 * (1 - ((T - 74) / 8) ** 2); } else { g = T < 92 ? POSE.crouch : POSE.stance; rate = 18; } }
   const tk = 1 - Math.exp(-26 * dt); rig.turn = (rig.turn || 0) + (turn - (rig.turn || 0)) * tk; rig.lift = lift; rig.flip.rotation.y = rig.turn * PI;

@@ -1,13 +1,14 @@
 // The ten fighters. Strength, agility, intelligence and resistance go from 1 to 10.
-// PROVISIONAL (invented, adding up to 24) until Thomas sends each friend's real ones. Real so far: Tapi; Polak, except agility.
+// PROVISIONAL (invented, adding up to 24) until Thomas sends each friend's real ones. Real so far: Roy, Tapi, Polak. mh = height the 3D model was made at, when it is not the real one.
 const f = (id, name, str, agi, int, res, special, c1, c2, css, look, plain, real) => ({ id, name, weight: 78, height: 178, str, agi, int, res, special, c1, c2, glow: css, css: '#' + css.toString(16).padStart(6, '0'), look, plain, ...real });
 export const SPECIAL = { bolt: 'Energy Wave', rush: 'Bull Rush', spin: 'Cyclone Kick', quake: 'Ground Quake' };
 export const CHARS = [
   f('thomy', 'THOMY', 6, 6, 7, 5, 'bolt', 0x1f6fb0, 0x16232e, 0x4fd2ff, { hair: 'short', top: 'tee', bottom: 'joggers' }),
   f('gasti', 'GASTI', 7, 5, 6, 6, 'rush', 0x2e8b57, 0x20262a, 0x5fe39a, { hair: 'buzz', top: 'tank', bottom: 'shorts' }),
   f('yair', 'YAIR', 5, 8, 6, 5, 'spin', 0xe0a020, 0x2a2118, 0xffd24a, { hair: 'side', top: 'tee', bottom: 'shorts' }),
-  f('roy', 'ROY', 8, 6, 5, 5, 'rush', 0xb5281b, 0x1c1c20, 0xff7a3c, { hair: 'own', top: 'own', bottom: 'own', shoes: 'own', gloves: 'own' },
-    { hair: 'curly', top: 'tank', bottom: 'joggers', shoes: 'boots', gloves: 'wraps' }),
+  f('roy', 'ROY', 9, 4, 10, 3, 'rush', 0xb5281b, 0x1c1c20, 0xff7a3c, { hair: 'own', top: 'own', bottom: 'own', shoes: 'own', gloves: 'own' },
+    { hair: 'curly', top: 'tank', bottom: 'joggers', shoes: 'boots', gloves: 'wraps' },
+    { weight: 80, height: 181, mh: 180, sup: 'sky', supName: 'Sky Punch' }),
   f('roi', 'ROI', 6, 7, 5, 6, 'quake', 0x6a4bc4, 0x1d1a2c, 0xb494ff, { hair: 'side', top: 'tank', bottom: 'joggers' }),
   f('rotem', 'ROTEM', 5, 7, 7, 5, 'bolt', 0xd1477a, 0x271a22, 0xff86b4, { hair: 'short', top: 'tee', bottom: 'shorts' }),
   f('shadma', 'SHADMA', 7, 6, 4, 7, 'quake', 0x8a5a2b, 0x231b14, 0xf0a860, { hair: 'buzz', top: 'tank', bottom: 'joggers' }),
@@ -15,7 +16,7 @@ export const CHARS = [
     { hair: 'long', top: 'tee', bottom: 'joggers', shoes: 'barefoot', gloves: 'none' },
     { weight: 87, height: 187, sup: 'butt', supName: 'Butt Slam' }),
   f('damian', 'DAMIAN', 6, 5, 8, 5, 'bolt', 0x8e9aa3, 0x1b2126, 0xe4eef4, { hair: 'side', top: 'tee', bottom: 'joggers' }),
-  f('polak', 'POLAK', 5, 5, 3, 8, 'rush', 0xc9c23a, 0x26261a, 0xf5ee6a, { hair: 'own', top: 'own', bottom: 'own', shoes: 'own', gloves: 'own' },
+  f('polak', 'POLAK', 5, 3, 3, 8, 'rush', 0xc9c23a, 0x26261a, 0xf5ee6a, { hair: 'own', top: 'own', bottom: 'own', shoes: 'own', gloves: 'own' },
     { hair: 'short', top: 'tank', bottom: 'joggers', shoes: 'boots', gloves: 'wraps' },
     { weight: 70, height: 178, sup: 'head', supName: 'Headbutt' }),
 ];
