@@ -34,6 +34,13 @@ export const POSE = {
   charge: P({ lean: .16, yaw: -.1, sy: 0, sp: .24, hd: -.3, lz: .35, lx: 1.15, le: 1.75, rz: .35, rx: 1.15, re: 1.75, az: .55, ax: .3, ak: -.75, bz: -.3, bx: .3, bk: -.6 }),
   smashA: P({ lean: .25, sp: .3, sy: .2, lz: 2.9, le: .6, rz: 2.9, re: .6, az: .5, ak: -.8, bz: -.4, bk: -.4 }),
   smash: P({ lean: -.6, sp: -.35, sy: .2, lz: 1.2, le: .1, rz: 1.2, re: .1, az: 1.2, ak: -1.4, bz: -.5, bk: -.3, ox: .15 }),
+  // Judo Slam: the rival's head under one arm, five squeezes, then over the hip and down. held* is the rival's side.
+  lockA: P({ lean: -.3, yaw: -.25, sy: -.3, sp: -.1, hd: .15, lz: .75, lx: .12, le: .75, rz: .55, rx: -.05, re: 1.15, az: .8, ak: -.8, bz: -.45, bk: -.4, ox: .1 }),
+  lock: P({ lean: -.05, yaw: -.25, sy: -.15, sp: .1, hd: -.1, lz: .6, lx: .05, le: 1.25, rz: .45, rx: -.1, re: 1.5, az: .65, ak: -.65, bz: -.55, bk: -.35, ox: .08 }),
+  lockT: P({ lean: .2, yaw: -.15, sy: 0, sp: .2, hd: -.3, lz: 2.5, lx: .12, le: .5, rz: 2.35, rx: .1, re: .5, az: .6, ak: -.55, bz: -.5, bk: -.3, ox: 0 }),
+  lockE: P({ lean: -.9, yaw: -.15, sy: 0, sp: -.25, hd: .35, lz: 1.35, lx: .12, le: .1, rz: 1.25, rx: .12, re: .1, az: 1.3, ak: -1.5, bz: .05, bk: -1.4, ox: .15 }),
+  heldA: P({ lean: -1.05, yaw: -.15, sy: 0, sp: -.15, hd: -.1, lz: 1.5, lx: .25, le: .9, rz: 1.1, rx: .35, re: .9, az: 1.25, ak: -.6, bz: .75, bk: -.5, ox: .12 }),
+  held: P({ lean: -1.15, yaw: -.15, sy: 0, sp: -.2, hd: -.2, lz: 1.9, lx: .5, le: .6, rz: 1.5, rx: .6, re: .4, az: 1.4, ak: -.8, bz: .85, bk: -.75, ox: .16 }),
   // Mega Slap: open hand, forehand and backhand, then a full turn and the big one
   slapA: P({ lean: -.02, yaw: -.2, sy: .95, sp: 0, hd: .05, lz: 1.45, lx: .95, le: .35, rz: -.3, rx: .3, re: 1.5, az: .5, ak: -.5, bz: -.45, bk: -.35, ox: 0 }),
   slapF: P({ lean: -.2, yaw: -.1, sy: -.95, sp: 0, hd: .05, lz: 1.75, lx: -.1, le: .12, rz: -.3, rx: .3, re: 1.5, az: .7, ak: -.65, bz: -.55, bk: -.2, ox: .08 }),

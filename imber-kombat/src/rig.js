@@ -205,9 +205,13 @@ export function animate(rig, f, d, moveOf, dt, time) {
   let turn = 0, lift = 0;
   if (f.st === 'sa' && rig.c.sup === 'butt') { const T = f.t; turn = T < 90 ? 1 : 0; if (T < 48) { g = POSE[T % 9 > 1 && T % 9 < 6 ? 'buttA' : 'butt']; rate = 46; } else if (T < 57) { g = POSE.buttA; rate = 24; } else if (T < 81) { g = POSE.sit; rate = 20; const q = min(1, (T - 57) / 17); lift = T < 74 ? sin(q * PI * .72) * 1.15 : .89 * (1 - (T - 74) / 7); } else { g = T < 90 ? POSE.buttA : POSE.stance; rate = 16; } }
   // Mega Slap: five slaps, forehand and backhand, then a spin with a giant open hand (see Body.slap)
+  const lock = f.st === 'sa' && rig.c.sup === 'lock', held = rig.held ?? -1;
+  if (lock) { const T = f.t; if (T < 52) { g = POSE[T % 9 > 1 && T % 9 < 6 ? 'lockA' : 'lock']; rate = 34; } else if (T < 72) { g = POSE.lockT; rate = 20; } else { g = T < 92 ? POSE.lockE : POSE.stance; rate = T < 92 ? 40 : 14; } }
+  if (held >= 0 && held < 74) { g = Object.assign(tmp, POSE[held % 9 > 1 && held % 9 < 6 && held < 52 ? 'heldA' : 'held']); rate = 30; if (held > 54) { const q = (held - 54) / 20; g.lean = -1.15 - 4.7 * q; g.ox = .16 + .5 * sin(q * PI); lift = 1.25 * sin(q * PI) * (1 - .25 * q); rate = 60; } }
+  else if (rig.p.lean < -3) rig.p.lean += PI * 2;
   const slapping = f.st === 'sa' && rig.c.sup === 'slap' && f.t < 92; let spin = null;
   if (f.st === 'sa' && rig.c.sup === 'slap') { const T = f.t; if (T < 48) { const back = (T / 9 | 0) % 2, load = T % 9 > 1 && T % 9 < 6; g = POSE[load ? (back ? 'slapF' : 'slapA') : (back ? 'slapB' : 'slapF')]; rate = 46; } else if (T < 72) { g = POSE.slapW; rate = 20; if (T >= 58) spin = (T - 58) / 14 * 2; } else { g = T < 92 ? POSE.slapH : POSE.stance; rate = T < 92 ? 48 : 14; if (T < 80) spin = 0; } }
-  rig.free = slapping; if (rig.body) rig.body.slap(slapping, slapping && f.t > 50 ? min(1, (f.t - 50) / 14) : 0);
+  rig.free = slapping || (lock && f.t < 92) || (held >= 0 && held < 74); if (rig.body) rig.body.slap(slapping, slapping && f.t > 50 ? min(1, (f.t - 50) / 14) : 0);
   // Flying Knee: five knees in the clinch, a step back, and a long leap with the knee in front
   if (f.st === 'sa' && rig.c.sup === 'knee') { const T = f.t; if (T < 48) { g = POSE[T % 9 > 1 && T % 9 < 6 ? 'kneeA' : ((T + 1) / 9 | 0) % 2 ? 'kneeR' : 'kneeL']; rate = 46; } else if (T < 62) { g = POSE.headW; rate = 22; } else if (T < 84) { g = POSE.kneeF; rate = 24; lift = T < 74 ? .85 * sin((T - 62) / 12 * PI * .62) : .79 * (1 - ((T - 74) / 10) ** 2); } else { g = T < 92 ? POSE.crouch : POSE.stance; rate = 18; } }
   // Sky Punch: five punches, a leap out of the screen, and one huge punch on the way down

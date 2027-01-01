@@ -40,12 +40,12 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export function derive(c) {
   return {
     wpn: weapon(c.weapon),
-    hp: 1000 + (c.weight - 78) * 2 + (c.res - 5) * 35 + Math.max(0, 20 - c.str - c.agi - c.int - c.res) * 45, // low totals get a little extra health, so everyone has a chance
+    hp: 1000 + (c.weight - 78) * 2 + (c.res - 5) * 35 + Math.max(0, 20 - c.str - c.agi - c.int - c.res) * 45 - Math.max(0, c.str + c.res - 14) * 45, // low totals get a little extra health, and being both strong and tough costs some
     walk: 36 + (c.agi - 6) * 2 - div(c.weight - 78, 10),
     jumpX: 52 + (c.agi - 6) * 3,
     dmg: 100 + (c.str - 6) * 2,
     quick: clamp(c.agi - 5, 0, 4),
-    meter: 100 + (c.int - 6) * 6,
+    meter: 100 + (c.int - 6) * 9,
     chip: clamp(30 - c.res * 2, 8, 30),
     mass: 100 + (c.weight - 78),
     reach: 100 + div(c.height - 176, 3),
