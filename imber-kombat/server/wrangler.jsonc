@@ -1,0 +1,8 @@
+{
+  // Only for publishing on a Cloudflare account of our own: npx wrangler deploy
+  "name": "imber-league",
+  "main": "worker.js",
+  "compatibility_date": "2026-09-01",
+  "durable_objects": { "bindings": [{ "name": "LEAGUE", "class_name": "League" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["League"] }]
+}
