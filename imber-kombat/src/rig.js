@@ -171,7 +171,7 @@ export class Rig {
   // the laptop of Code Crash, held in front of the belly
   type(on, t, dt) {
     if (!on && !this.lap) return; if (!this.lap) { this.lap = buildLaptop(); this.h.sy.add(this.lap); this.lap.scale.setScalar(.001); }
-    const k = this.lap.scale.x + ((on ? this.H : .001) - this.lap.scale.x) * min(1, dt * 20); this.lap.scale.setScalar(k); this.lap.visible = k > .05; this.lap.position.set(.38 * this.H, .135 * this.H, 0);
+    const k = this.lap.scale.x + ((on ? this.H : .001) - this.lap.scale.x) * min(1, dt * 20); this.lap.scale.setScalar(k); this.lap.visible = k > .05; this.lap.position.set(.38 * this.H, .09 * this.H, 0);
     if (on) this.lap.userData.draw(t); if (this.body && on !== !!this.typing) this.body.slap(on, 0); this.typing = on;
   }
   // closes the eyes and points the index fingers (Mind Blast); models may bring "eyes_closed" and "point" morphs for it
