@@ -3,7 +3,7 @@ import { create, step, moveOf, SUPER, IN } from './sim.js';
 import { createAI } from './ai.js';
 import { CHARS, SPECIAL, charOf } from './chars.js';
 import { Rig, animate, LIMB } from './rig.js';
-import { loadModels } from './model.js';
+import { need, loaded, trim } from './model.js';
 import { buildStage } from './stage.js';
 import { FX } from './fx.js';
 import { bindInput, readInput } from './input.js';
@@ -31,7 +31,11 @@ addEventListener('resize', resize); addEventListener('orientationchange', () => 
 /* ---------- state ---------- */
 let S, rigs = [], chars = [], looks = [], ai = null, mode = 'menu', training = false, acc = 0, slow = 1, prev = [{}, {}], me = 0, net = null, rb = null, level = 0, waitT = 0;
 const cam = { x: 0, y: 1.3, z: 7, lx: 0, ly: 1.1, shake: 0, cine: 0, who: 0 };
-function setRig(i, c, look) { if (rigs[i]) { scene.remove(rigs[i].root); rigs[i].dispose(); } chars[i] = { ...c, weapon: look.weapon }; looks[i] = look; rigs[i] = new Rig(c, look); scene.add(rigs[i].root); if (S) { S.f[i].wd = S.d[i]?.wpn ? S.d[i].wpn.dur : 1; } }
+function putRig(i, c, look) { if (rigs[i]) { scene.remove(rigs[i].root); rigs[i].dispose(); } rigs[i] = new Rig(c, look); scene.add(rigs[i].root); }
+// a fighter whose model is not here yet: hidden on the menus, a simple stand-in during a fight, and swapped as soon as it arrives
+function setRig(i, c, look, stand) { chars[i] = { ...c, weapon: look.weapon }; looks[i] = look; putRig(i, c, look); const keep = () => trim([...new Set([save.me, ...chars.map(x => x.id)])].filter(Boolean));
+  if (loaded(c.id)) keep(); else { const r = rigs[i]; r.root.visible = !!stand; need([c.id]).then(() => { if (rigs[i] === r) { const off = mode === 'closet' && i; if (loaded(c.id)) putRig(i, c, look); rigs[i].root.visible = !off; } keep(); }); }
+  if (S) { S.f[i].wd = S.d[i]?.wpn ? S.d[i].wpn.dur : 1; } }
 const lookFor = (c, foe) => c.id === save.me ? myLook(c.id) : foe ? randomLook(c, levelOf(save.xp)) : baseLook(c);
 const clearInput = bindInput(app);
 
@@ -44,7 +48,8 @@ let toastT; function toast(t) { const e = $('#toast'); e.textContent = t; e.clas
 const ok = () => { A.unlock(); A.sfx('ui'); };
 const money = n => `<span class="coin">${n}</span>`;
 
-const faces = {};
+const faces = Object.fromEntries(CHARS.map(c => [c.id, `faces/${c.id}.webp`])); // drawn beforehand, so the ten models are not needed for them
+async function selfie() { const c = charOf(save.me); await need([c.id]); if (loaded(c.id) && save.me === c.id && mode !== 'play') { portrait(c, myLook(c.id)); if (mode === 'select') drawSelect(); } }
 function portrait(c, look) {
   const r = new Rig(c, look), keep = [renderer.getPixelRatio(), scene.background, stage.group.visible, stage.wall.visible], cm = new THREE.PerspectiveCamera(24, .8, .1, 20), hid = rigs.map(x => x.root.visible);
   rigs.forEach(x => x.root.visible = false); stage.group.visible = stage.wall.visible = false; scene.background = new THREE.Color(c.c1).lerp(new THREE.Color(0x120a06), .62); r.root.rotation.y = -1.15; scene.add(r.root);
@@ -61,7 +66,7 @@ function toMenu() {
   if (!save.me) return pickMe(); const c = charOf(save.me), o = CHARS.filter(x => x.id !== c.id)[Math.random() * 9 | 0]; setRig(0, c, myLook(c.id)); setRig(1, o, lookFor(o)); S = create(...chars); S.f[0].x = -560; S.f[1].x = 640; show('menu'); card();
 }
 function card() { const c = charOf(save.me), l = levelOf(save.xp), a = needed(l), b = needed(l + 1), e = $('#card'); e.style.setProperty('--c', c.css); e.style.setProperty('--v', (save.xp - a) / (b - a) * 100 + '%'); e.innerHTML = `<b>${c.name}</b><span><span>Level ${l}</span>${money(save.coins)}</span><i></i><span><span>${save.wins} won</span><span>${save.losses} lost</span></span>`; $('#swap').hidden = !!save.key; }
-function pickMe() { mode = 'menu'; if (!S) { setRig(0, CHARS[3], baseLook(CHARS[3])); setRig(1, CHARS[0], baseLook(CHARS[0])); S = create(...chars); S.f[0].x = -560; S.f[1].x = 640; } $('#whogrid').replaceChildren(...CHARS.map(c => faceBtn(c, c => { save.me = c.id; save.key = null; store(); portrait(c, myLook(c.id)); toMenu(); pending(); }))); show('who'); }
+function pickMe() { mode = 'menu'; if (!S) { setRig(0, CHARS[3], baseLook(CHARS[3])); setRig(1, CHARS[0], baseLook(CHARS[0])); S = create(...chars); S.f[0].x = -560; S.f[1].x = 640; } $('#whogrid').replaceChildren(...CHARS.map(c => faceBtn(c, c => { save.me = c.id; save.key = null; store(); selfie(); toMenu(); pending(); }))); show('who'); }
 
 /* character select, laid out like the reference: two big fighters, names, portraits */
 let pick = [0, 1], cur = 0;
@@ -90,12 +95,12 @@ function drawCloset() {
 
 /* ---------- a fight ---------- */
 function begin(a, b, la, lb, opt = {}) {
-  A.unlock(); lobby(false); training = !!opt.training; S = null; setRig(0, a, la); setRig(1, b, lb); S = create(...chars, { training });
+  A.unlock(); lobby(false); training = !!opt.training; S = null; setRig(0, a, la, true); setRig(1, b, lb, true); S = create(...chars, { training });
   chars.forEach((c, i) => { ui[i].nm.textContent = c.name + (net && i === me ? ' (you)' : ''); ui[i].nm.style.color = c.css; ui[i].l = 1; ui[i].c = {}; }); $('#clock').style.visibility = training ? 'hidden' : ''; $('#pause small').textContent = net ? 'leave' : 'pause';
   mode = 'play'; acc = 0; lastPhase = ''; waitT = 0; clearInput(); readInput(); show(''); A.music(true, 112); A.sfx('gong'); say(training ? 'Practice' : 'Round 1'); prev = S.f.map(f => ({ x: f.x, y: f.y })); cam.z = 8; last = performance.now();
 }
 function startCpu() { level = save.level; me = 0; ai = createAI(level); begin(CHARS[pick[0]], CHARS[pick[1]], looks[0], looks[1]); }
-function startTrain() { me = 0; ai = () => 0; const c = charOf(save.me), o = CHARS.filter(x => x.id !== c.id)[Math.random() * 9 | 0]; begin(c, o, myLook(c.id), baseLook(o), { training: true }); }
+async function startTrain() { const c = charOf(save.me), o = CHARS.filter(x => x.id !== c.id)[Math.random() * 9 | 0]; toast('Getting ready…'); await need([c.id, o.id]); if (mode !== 'menu' || net) return; me = 0; ai = () => 0; begin(c, o, myLook(c.id), baseLook(o), { training: true }); }
 function pause() { if (mode !== 'play') return; if (!net) mode = 'paused'; A.music(false); clearInput(); show('paused'); $('#paused .big').textContent = net ? 'The fight goes on!' : 'Paused'; $('#mute').textContent = A.isMuted() ? 'Sound on' : 'Mute'; }
 function resume() { mode = 'play'; A.music(true, 112); readInput(); show(''); last = performance.now(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && !net) pause(); });
@@ -122,7 +127,7 @@ function goOnline(join) {
     gone: t => { net = null; rb = null; if (mode === 'end') { toast(t); $('#again').disabled = true; $('#again').textContent = 'Rival gone'; } else room('over', t); },
   } });
 }
-async function useKey(text) { const m = /me=([a-z]+)\.([\w-]+)/.exec(text || ''); if (!m) return false; if (!await checkKey(m[1], m[2])) return false; save.me = m[1]; save.key = m[2]; store(); portrait(charOf(save.me), myLook(save.me)); return true; }
+async function useKey(text) { const m = /me=([a-z]+)\.([\w-]+)/.exec(text || ''); if (!m) return false; if (!await checkKey(m[1], m[2])) return false; save.me = m[1]; save.key = m[2]; store(); selfie(); return true; }
 function pending() { if (!joinLater || !save.key) return false; const c = joinLater; joinLater = null; goOnline(c); return true; }
 async function readHash() {
   const h = location.hash; if (!h) return; history.replaceState(null, '', location.pathname + location.search);
@@ -136,7 +141,7 @@ const on = (q, f) => $(q).onclick = () => { ok(); f(); };
 on('#online', () => goOnline()); on('#fight', toSelect); on('#train', startTrain); on('#mine', () => toCloset(false)); on('#market', () => toCloset(true)); on('#help', () => show('how')); on('#swap', pickMe); on('#start', startCpu);
 on('#pause', pause); on('#resume', resume); on('#quit', toMenu); on('#endmenu', toMenu); on('#endmarket', () => { dropNet(); toCloset(true); }); on('#leave', toMenu);
 on('#again', () => { if (net) { net.again(myLook(save.me)); if (mode === 'end') { $('#again').disabled = true; $('#again').textContent = `Waiting for ${chars[1 - me].name}…`; } } else begin(CHARS.find(c => c.id === chars[0].id), CHARS.find(c => c.id === chars[1].id), looks[0], looks[1]); });
-document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { ok(); if (mode === 'closet') { portrait(charOf(save.me), myLook(save.me)); } toMenu(); });
+document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { ok(); if (mode === 'closet') selfie(); toMenu(); });
 $('#mute').onclick = e => { e.target.textContent = A.toggleMute() ? 'Sound on' : 'Mute'; };
 $('#joinf').onsubmit = e => { e.preventDefault(); const c = cleanCode($('#joinc').value); $('#joinc').blur(); if (c.length === 6) goOnline(c); else toast('The code has 6 letters and numbers.'); };
 $('#keyf').onsubmit = async e => { e.preventDefault(); $('#keyc').blur(); if (await useKey($('#keyc').value)) { $('#keyc').value = ''; toast(`Welcome, ${charOf(save.me).name}.`); if (!pending()) goOnline(); } else { A.sfx('no'); toast('That is not a valid personal link.'); } };
@@ -241,6 +246,9 @@ function frame(now) {
   if (real > 0) fps += (1 / real - fps) * .04; if (++frames > 90 && mode === 'play') { slowFor = fps < 50 ? slowFor + real : 0; if (slowFor > 1.5 && ratio > .8) { ratio = Math.max(.8, ratio * .8); slowFor = 0; fps = 60; resize(); } }
   if (debug) $('#dbg').textContent = `${fps.toFixed(0)} fps x${ratio.toFixed(2)} ${renderer.info.render.calls} calls ${(renderer.info.render.triangles / 1000).toFixed(0)}k tris${rb ? ' back ' + rb.back : ''}\n${S.f.map(f => f.st + ' ' + f.mv + ' ' + f.t).join('\n')}`;
 }
-// portraits first, a few per frame so the loading screen stays alive
-if (debug) window.IK = { get S() { return S; }, get rigs() { return rigs; }, get mode() { return mode; }, get rb() { return rb; }, get net() { return net; }, IN, save, store, fx, cam, frame, tick, toMenu, toSelect, toCloset, startTrain, startCpu, setRig, CHARS, ITEMS, baseLook, randomLook, begin, setTab(t) { tab = t; drawCloset(); }, setAI(f) { ai = f; }, force(f) { forced = f; }, stop() { renderer.setAnimationLoop(null); } };
-let nP = 0; loadModels(CHARS.filter(c => c.plain).map(c => c.id)).then(function warm() { const c = CHARS[nP++]; if (c) { portrait(c, c.id === save.me ? myLook(c.id) : baseLook(c)); setTimeout(warm, 0); return; } toMenu(); renderer.setAnimationLoop(frame); readHash(); requestAnimationFrame(() => { $('#load').classList.add('off'); if (debug) window.IK.ready = true; }); });
+// the phone took the graphics away (too little memory): start clean instead of staying black
+$('#gl').addEventListener('webglcontextlost', () => { const t = +sessionStorage.lost || 0; sessionStorage.lost = Date.now(); if (Date.now() - t > 20000) location.reload(); });
+// a new version arrived while the game was open: use it at once, unless someone is playing
+if ('serviceWorker' in navigator && !debug) { const had = navigator.serviceWorker.controller; let due = false; navigator.serviceWorker.addEventListener('controllerchange', () => { due = !!had; }); setInterval(() => { if (due && mode === 'menu' && !net && !joinLater) { due = false; location.reload(); } }, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {}); }); }
+if (debug) window.IK = { get S() { return S; }, get rigs() { return rigs; }, get mode() { return mode; }, get rb() { return rb; }, get net() { return net; }, IN, save, store, fx, cam, frame, tick, toMenu, toSelect, toCloset, startTrain, startCpu, setRig, need, portrait, faces, renderer, CHARS, ITEMS, baseLook, randomLook, begin, setTab(t) { tab = t; drawCloset(); }, setAI(f) { ai = f; }, force(f) { forced = f; }, stop() { renderer.setAnimationLoop(null); } };
+need([save.me || 'roy']).then(() => { if (save.me) selfie(); toMenu(); renderer.setAnimationLoop(frame); readHash(); requestAnimationFrame(() => { $('#load').classList.add('off'); if (debug) window.IK.ready = true; }); });

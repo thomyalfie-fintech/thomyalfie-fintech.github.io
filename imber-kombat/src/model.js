@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { measure, dress } from './tailor.js';
+import { FILES } from './files.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 // A friend's own 3D model, driven by the same joints as the placeholder fighters.
 // The rig keeps the maths (poses, springs, contact); here its rotations are copied onto the model's skeleton.
@@ -10,9 +11,15 @@ export function hasModel(c) {
   const m = MODELS[c.id], k = c.height / (c.mh || c.height); if (!m || k === 1) return m;
   return { ...m, k, dim: Object.fromEntries(Object.entries(m.dim).map(([n, v]) => [n, v * k])), head: { s: m.head.s.map(v => v * k), p: m.head.p.map(v => v * k) } };
 }
-export async function loadModels(ids) {
-  await Promise.all(ids.map(async id => { try {
-    const { scene } = await new GLTFLoader().loadAsync(`fighters/${id}.glb`); scene.updateMatrixWorld(true);
+// Only the fighters on screen are kept in memory: all ten at once is more than an iPhone allows (its textures turn black).
+const busy = {}; let used = [];
+export const loaded = id => !!MODELS[id];
+export function need(ids) { return Promise.all(ids.map(id => MODELS[id] || !FILES[id] ? null : busy[id] ||= load(id).catch(() => new Promise(r => setTimeout(r, 1200)).then(() => load(id))).catch(e => console.warn('model', id, e.message)).finally(() => delete busy[id]))); }
+export function trim(keep) { // frees the models seen longest ago, beyond four
+  used = [...new Set([...keep, ...used])].filter(loaded); for (const id of used.splice(Math.max(4, keep.length))) { const seen = new Set(); MODELS[id].scene.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); o.skeleton?.dispose(); for (const m of [o.material].flat()) { for (const k in m) if (m[k]?.isTexture && !seen.has(m[k])) { seen.add(m[k]); m[k].dispose(); m[k].source?.data?.close?.(); } m.dispose(); } }); delete MODELS[id]; }
+}
+async function load(id) {
+    const { scene } = await new GLTFLoader().loadAsync(`fighters/${id}.glb?v=${FILES[id]}`); scene.updateMatrixWorld(true);
     const b = {}, pos = {}, bind = {}; scene.traverse(o => { if (o.isBone) { b[o.name] = o; pos[o.name] = o.getWorldPosition(new V()); bind[o.name] = o.getWorldQuaternion(new Q()); } });
     const seg = (x, y) => pos[x].distanceTo(pos[y]), rest = {};
     for (const n in b) rest[n] = YAW.clone().multiply(bind[n]);
@@ -28,7 +35,6 @@ export async function loadModels(ids) {
     const sx = (k.max.z - k.min.z) / .212, sz = (k.max.x - k.min.x) / .178, sy = (k.max.y - cloth.chin) / .264;
     MODELS[id] = { scene, rest, aim, cloth, head: { s: [sx, sy, sz], p: [(k.max.z + k.min.z) / 2 - H.z + .006 * sx, k.max.y - H.y - .2526 * sy, 0] }, dim: { TH: seg('LeftUpLeg', 'LeftLeg'), SH: seg('LeftLeg', 'LeftFoot'), UA: seg('LeftArm', 'LeftForeArm'), FA: seg('LeftForeArm', 'LeftHand'), hw: (P.LeftUpLeg.x - P.RightUpLeg.x) / 2, hy: P.LeftUpLeg.y - P.Hips.y, sw: (P.LeftArm.x - P.RightArm.x) / 2,
       spine: P.Spine.y - P.Hips.y, arm: P.LeftArm.y - P.Spine.y, head: P.Head.y - P.Spine.y, ankle: P.LeftFoot.y } };
-  } catch (e) { console.warn('model', id, e.message); } }));
 }
 const a = new Q(), v = new V();
 export class Body {
@@ -46,7 +52,7 @@ export class Body {
     this.aimK = 0; this.hand0 = { Left: this.b.LeftHand.quaternion.clone(), Right: this.b.RightHand.quaternion.clone() };
     this.w = {}; for (const n in this.b) this.w[n] = new Q();
   }
-  dispose() { this.cut.forEach(o => o.geometry.dispose()); this.o.removeFromParent(); this.mats.forEach(x => { if (this.cut.some(o => o.material === x)) x.map?.dispose(); }); }
+  dispose() { this.o.traverse(o => o.skeleton?.dispose()); this.cut.forEach(o => o.geometry.dispose()); this.o.removeFromParent(); this.mats.forEach(x => { if (this.cut.some(o => o.material === x)) x.map?.dispose(); }); }
   set(n, q) { const b = this.b[n]; this.w[n].copy(q).multiply(this.m.rest[n]); b.quaternion.copy(this.w[b.parent.name] || a.identity()).invert().multiply(this.w[n]); }
   // open hands for a slap; the slapping one grows for the last hit
   slap(on, big) { if (!on && !this.open) return; this.open = on; this.o.traverse(o => { const i = o.morphTargetDictionary?.fist; if (i !== undefined) o.morphTargetInfluences[i] = on ? 0 : 1; }); this.b.LeftHand.scale.setScalar(1 + big * 1.3); }
