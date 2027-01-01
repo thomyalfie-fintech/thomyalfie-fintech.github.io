@@ -10,7 +10,8 @@ export class League extends DurableObject {
 export async function api(request, env) {
   const o = request.headers.get('Origin'), cors = ORIGINS.includes(o) || (o && o === env.DEV_ORIGIN) ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' } : {};
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-  let res; try { res = await env.LEAGUE.get(env.LEAGUE.idFromName('imber')).fetch(request); } catch { res = Response.json({ error: 'The tournament service had a problem. Try again.' }, { status: 500 }); }
+  let res; const ns = env.LEAGUE || env.ROOMS; // Higgsfield calls it ROOMS
+  try { res = await ns.get(ns.idFromName('imber')).fetch(request); } catch (e) { console.error(e); res = Response.json({ error: 'The tournament service had a problem. Try again.' }, { status: 500 }); }
   res = new Response(res.body, res); for (const k in cors) res.headers.set(k, cors[k]); return res;
 }
 export default { fetch: (r, env) => new URL(r.url).pathname.startsWith('/api/') ? api(r, env) : new Response('Imber Kombat tournament service') };

@@ -129,6 +129,10 @@ var closes = /* @__PURE__ */ __name((c, m) => at(addDays(dateOf(m.at), 1), 180),
 var marks = /* @__PURE__ */ __name((m) => [["day", at(dateOf(m.at), 600)], ["half", m.at - 30 * MIN], ["now", m.at]], "marks");
 function tick(s, now, rnd2) {
   const out = [], tell = /* @__PURE__ */ __name((to, title, body, tag) => out.push({ to: [].concat(to), title, body, tag }), "tell"), c = s.cur;
+  if (s.mail) {
+    out.push(...s.mail.filter((x) => x.at <= now).map((x) => x.msg));
+    s.mail = s.mail.filter((x) => x.at > now);
+  }
   if (c) {
     for (const m of c.ms) if (!m.done) {
       for (const [k, t] of marks(m)) {
@@ -250,6 +254,7 @@ function wake(s, now) {
     t.push(closes(s.cur, m));
     for (const k of ["a", "b"]) if (m.full[k]) t.push(m.full[k] + LONE);
   }
+  for (const x of s.mail || []) t.push(x.at);
   return t.length ? Math.max(now + 1e3, Math.min(...t)) : null;
 }
 __name(wake, "wake");
@@ -346,6 +351,10 @@ function here(s, id, d, now) {
   }
 }
 __name(here, "here");
+function later(s, at2, msg) {
+  (s.mail ||= []).push({ at: at2, msg });
+}
+__name(later, "later");
 function view(s, now) {
   const c = s.cur;
   return { now, tz: TZ, next: s.stopped ? null : s.next, past: s.past, cur: c && {
@@ -527,11 +536,14 @@ var Service = class {
     for (const m of list) for (const id of m.to) jobs.push([id, m]);
     const subs = {}, dead = [];
     for (const id of new Set(jobs.map((j) => j[0]))) subs[id] = await this.store.get("sub:" + id) || [];
-    const flat = jobs.flatMap(([id, m]) => subs[id].map((s) => [id, s, m]));
+    const res = { ok: 0, gone: 0, fail: 0 }, flat = jobs.flatMap(([id, m]) => subs[id].map((s) => [id, s, m]));
     for (let i = 0; i < flat.length; i += 5) await Promise.all(flat.slice(i, i + 5).map(async ([id, s, m]) => {
-      if (await this.send(v, s, { title: m.title, body: m.body, tag: m.tag }, GAME) === "gone") dead.push([id, s.endpoint]);
+      const r = await this.send(v, s, { title: m.title, body: m.body, tag: m.tag }, GAME);
+      res[r.split(" ")[0]]++;
+      if (r === "gone") dead.push([id, s.endpoint]);
     }));
     for (const [id, e] of dead) await this.store.put("sub:" + id, (await this.store.get("sub:" + id) || []).filter((s) => s.endpoint !== e));
+    if (flat.length) await this.store.put("sent", { at: this.now(), ...res });
   }
   async alarm() {
     const out = await this.solo(async () => {
@@ -544,8 +556,13 @@ var Service = class {
   // returns [answer, work to finish after answering]
   async handle(op, method, text) {
     if (op === "state" && method === "GET") return this.solo(async () => {
-      const s = await this.load();
-      return [json({ ...view(s, this.now()), push: (await this.vapid()).pub, boss: BOSS })];
+      const s = await this.load(), t = this.now();
+      let out = [];
+      if (wake(s, t) === t + 1e3) {
+        out = tick(s, t, rnd);
+        await this.keep(s);
+      }
+      return [json({ ...view(s, t), push: (await this.vapid()).pub, boss: BOSS, sent: await this.store.get("sent") || null }), this.deliver(out)];
     });
     if (method !== "POST" || !WRITES.has(op)) return [json({ error: "Not found" }, 404)];
     if (text.length > 4e3) return [json({ error: "Too long" }, 413)];
@@ -572,7 +589,6 @@ var Service = class {
         }
         return [json({ ok: true })];
       }
-      if (op === "test") return [json({ ok: true }), this.deliver([{ to: [id], title: "Notifications are on", body: "You will get your tournament matches here.", tag: "test" }])];
       const s = await this.load(), out = tick(s, t, rnd);
       let res;
       try {
@@ -580,6 +596,7 @@ var Service = class {
         else if (op === "cancel") out.push(...cancel(s, id, BOSS));
         else if (op === "ask") out.push(...ask(s, id, d, t));
         else if (op === "answer") out.push(...answer(s, id, d, t));
+        else if (op === "test") later(s, t + 3e3, { to: [id], title: "Notifications are on", body: "You will get your tournament matches here.", tag: "test" });
         else here(s, id, d, t);
         if (op === "here") out.push(...tick(s, t, rnd));
         res = json(op === "here" ? room(s, id, d.match, t) : view(s, t));
@@ -604,8 +621,8 @@ var League = class extends DurableObject {
     this.s = new Service(ctx.storage);
   }
   async fetch(r) {
-    const [res, later] = await this.s.handle(new URL(r.url).pathname.split("/").pop(), r.method, r.method === "POST" ? await r.text() : "");
-    if (later) this.ctx.waitUntil(later);
+    const [res, later2] = await this.s.handle(new URL(r.url).pathname.split("/").pop(), r.method, r.method === "POST" ? await r.text() : "");
+    if (later2) this.ctx.waitUntil(later2);
     return res;
   }
   alarm() {
@@ -616,9 +633,11 @@ async function api(request, env) {
   const o = request.headers.get("Origin"), cors = ORIGINS.includes(o) || o && o === env.DEV_ORIGIN ? { "Access-Control-Allow-Origin": o, "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400", Vary: "Origin" } : {};
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   let res;
+  const ns = env.LEAGUE || env.ROOMS;
   try {
-    res = await env.LEAGUE.get(env.LEAGUE.idFromName("imber")).fetch(request);
-  } catch {
+    res = await ns.get(ns.idFromName("imber")).fetch(request);
+  } catch (e) {
+    console.error(e);
     res = Response.json({ error: "The tournament service had a problem. Try again." }, { status: 500 });
   }
   res = new Response(res.body, res);

@@ -58,6 +58,7 @@ export class Online {
     if (d.k === 'hello') {
       if (d.v !== VERSION) return this.fail('One of the two phones has an old version. Close the game on both and open it again.');
       if (d.id === this.id) return this.fail('You cannot fight yourself: that link belongs to your own fighter.');
+      if (this.expect && d.id !== this.expect) return this.fail('That is not the rival expected in this match.');
       this.their = d; this.ctl.send({ k: 'proof', s: await sign(this.id, this.key, `${this.code}|${d.n}|${this.id}`) });
       if (this.proof) this.judge();
     } else if (d.k === 'proof') { this.proof = d.s; if (this.their) this.judge(); }

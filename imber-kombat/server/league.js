@@ -74,6 +74,7 @@ const marks = m => [['day', at(dateOf(m.at), 600)], ['half', m.at - 30 * MIN], [
 
 export function tick(s, now, rnd) {
   const out = [], tell = (to, title, body, tag) => out.push({ to: [].concat(to), title, body, tag }), c = s.cur;
+  if (s.mail) { out.push(...s.mail.filter(x => x.at <= now).map(x => x.msg)); s.mail = s.mail.filter(x => x.at > now); }
   if (c) {
     for (const m of c.ms) if (!m.done) {
       for (const [k, t] of marks(m)) {
@@ -144,6 +145,7 @@ function advance(s, c, now, rnd, tell) {
 export function wake(s, now) {
   const t = []; if (s.next && !s.stopped) t.push(at(addDays(s.next, -1), 600));
   for (const m of s.cur?.ms || []) if (!m.done) { for (const [k, x] of marks(m)) if (!m.told[k]) t.push(x); if (m.dead) t.push(m.dead); t.push(closes(s.cur, m)); for (const k of ['a', 'b']) if (m.full[k]) t.push(m.full[k] + LONE); }
+  for (const x of s.mail || []) t.push(x.at);
   return t.length ? Math.max(now + 1000, Math.min(...t)) : null;
 }
 
@@ -188,6 +190,9 @@ export function here(s, id, d, now) {
     else { m.rounds = mineR.length < his.length ? mineR : his; if (complete(mineR)) m.full[k] ||= now; if (complete(mineR) && mineR === his) finish(s.cur, m, mineR, 'played'); }
   }
 }
+
+// a message to be sent a little later, by the same alarm that sends all the others
+export function later(s, at, msg) { (s.mail ||= []).push({ at, msg }); }
 
 /* ---------- what everyone can see ---------- */
 export function view(s, now) {
