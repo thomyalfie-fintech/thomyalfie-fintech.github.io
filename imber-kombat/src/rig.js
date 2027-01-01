@@ -36,7 +36,7 @@ export class Rig {
     const L = look, mats = [skin, hair, A, B, white, dark, metal, gold];
     /* ---- legs and hips ---- */
     const denim = surf('denim', 0x2f4a72), pat = L.bottom === 'board' ? surf('cloth', 0xffffff, { map: floral(L.c1) }) : null, plaid = L.bottom === 'kilt' ? surf('knit', L.c1) : null;
-    const PM = { shorts: A, joggers: B, jeans: denim, board: pat, gipants: white, kilt: plaid, suit: surf('cloth', 0x17181c), goldleg: gold, own: skin }[L.bottom]; mats.push(PM);
+    const PM = { shorts: c.whites ? white : A, joggers: B, jeans: denim, board: pat, gipants: white, kilt: plaid, suit: surf('cloth', 0x17181c), goldleg: gold, own: skin }[L.bottom]; mats.push(PM);
     h.py.add(at(ball(.158 * H, PM, .9 * W, .74, 1.08 * W), 0, 0, 0));
     const waist = mesh(new THREE.CylinderGeometry(.138 * K, .15 * K, .06 * H, 20), L.bottom === 'jeans' || L.bottom === 'suit' ? dark : L.bottom === 'gipants' ? A : PM); waist.scale.set(.88, 1, 1.12); waist.position.y = .085 * H; h.py.add(waist);
     if (L.bottom === 'jeans' || L.bottom === 'suit' || L.bottom === 'goldleg') h.py.add(at(mesh(new THREE.BoxGeometry(.02, .05, .07), gold), .135 * K, .085 * H, 0));
@@ -53,7 +53,7 @@ export class Rig {
       // shoes
       const S = L.shoes, foot = (m, o = 1, hgt = .8) => at(ball(.056 * H, m, 2.05 * o, hgt, .95), .052 * H * o, -.016 * H, 0), sole = (m, o = 1, t = .028) => { const g = new THREE.CapsuleGeometry(.056 * H, .115 * H * o, 3, 12); g.scale(1, 1, .24 * t / .028); return at(mesh(g, m), .053 * H * o, -.052 * H, 0, PI / 2, 0, PI / 2); };
       if (S === 'barefoot' || S === 'flops') f.add(foot(skin, .95, .7)); if (S === 'flops') f.add(sole(A, 1.05), at(mesh(new THREE.TorusGeometry(.05 * H, .009, 6, 14, PI), B), .06, -.03 * H, 0, 0, PI / 2 - .4, 0));
-      if (S === 'sneakers' || S === 'hightops') { f.add(foot(A), sole(white)); f.add(at(mesh(new THREE.BoxGeometry(.075, .012, .05), white), .085 * H, .012 * H, 0, 0, 0, -.42)); if (S === 'hightops') k.add(limb(.13 * H, [.056 * H, .054 * H, .058 * H], A, -SH + .11 * H)); else f.add(limb(.05, [.05 * H, .054 * H], A, .035)); }
+      if (S === 'sneakers' || S === 'hightops') { f.add(foot(c.whites ? white : A), sole(white)); f.add(at(mesh(new THREE.BoxGeometry(.075, .012, .05), white), .085 * H, .012 * H, 0, 0, 0, -.42)); if (S === 'hightops') k.add(limb(.13 * H, [.056 * H, .054 * H, .058 * H], A, -SH + .11 * H)); else f.add(limb(.05, [.05 * H, .054 * H], A, .035)); }
       if (S === 'boots') { f.add(foot(dark, 1.02, .9), sole(dark, 1.05, .04)); k.add(limb(.26 * H, [.074 * K, .07 * K, .056 * H], dark, -SH + .25 * H)); for (const y of [.2, .1]) k.add(at(mesh(new THREE.TorusGeometry(.066 * K, .008, 5, 16), metal), 0, -SH + y * H, 0, PI / 2)); }
       if (S === 'clown') { const r = surf('leather', 0xd9322b); f.add(foot(r, 1.35, .95), at(ball(.075 * H, r, 1.15, .75, 1.05), .17 * H, -.008 * H, 0), sole(white, 1.7)); } if (S === 'gold') { f.add(foot(gold), sole(white)); k.add(limb(.1 * H, [.055 * H, .052 * H], gold, -SH + .08 * H)); }
       return { j, k, f, toe: node(f, .15 * H, D ? -D.ankle : -.06 * H, 0), heel: node(f, -.05 * H, D ? -D.ankle : -.06 * H, 0) };
@@ -205,6 +205,9 @@ export function animate(rig, f, d, moveOf, dt, time) {
   let turn = 0, lift = 0;
   if (f.st === 'sa' && rig.c.sup === 'butt') { const T = f.t; turn = T < 90 ? 1 : 0; if (T < 48) { g = POSE[T % 9 > 1 && T % 9 < 6 ? 'buttA' : 'butt']; rate = 46; } else if (T < 57) { g = POSE.buttA; rate = 24; } else if (T < 81) { g = POSE.sit; rate = 20; const q = min(1, (T - 57) / 17); lift = T < 74 ? sin(q * PI * .72) * 1.15 : .89 * (1 - (T - 74) / 7); } else { g = T < 90 ? POSE.buttA : POSE.stance; rate = 16; } }
   // Mega Slap: five slaps, forehand and backhand, then a spin with a giant open hand (see Body.slap)
+  // Comet Kick: low and high kicks, three steps back, a full turn in the air and a long kick, flat as an arrow
+  let whirl = null;
+  if (f.st === 'sa' && rig.c.sup === 'fly') { const T = f.t; if (T < 48) { const up = (T / 9 | 0) % 2; g = POSE[T % 9 > 1 && T % 9 < 6 ? 'kickA' : up ? 'flyHi' : 'flyLo']; rate = 46; } else if (T < 57) { g = POSE.flyW; rate = 24; } else if (T < 86) { const q = (T - 57) / 17; g = T < 67 ? POSE.flyT : T < 79 ? POSE.flyK : POSE.crouch; rate = T < 67 ? 26 : 40; whirl = T < 68 ? (T - 57) / 11 * 2 : 0; lift = T < 74 ? 1.02 * sin(min(1, q * 1.5) * PI / 2) - .12 * max(0, q - .67) * 3 : .9 * (1 - ((T - 74) / 12) ** 2); } else { g = T < 96 ? POSE.crouch : POSE.stance; rate = 18; } }
   const lock = f.st === 'sa' && rig.c.sup === 'lock', held = rig.held ?? -1;
   if (lock) { const T = f.t; if (T < 52) { g = POSE[T % 9 > 1 && T % 9 < 6 ? 'lockA' : 'lock']; rate = 34; } else if (T < 72) { g = POSE.lockT; rate = 20; } else { g = T < 92 ? POSE.lockE : POSE.stance; rate = T < 92 ? 40 : 14; } }
   if (held >= 0 && held < 74) { g = Object.assign(tmp, POSE[held % 9 > 1 && held % 9 < 6 && held < 52 ? 'heldA' : 'held']); rate = 30; if (held > 54) { const q = (held - 54) / 20; g.lean = -1.15 - 4.7 * q; g.ox = .16 + .5 * sin(q * PI); lift = 1.25 * sin(q * PI) * (1 - .25 * q); rate = 60; } }
@@ -218,7 +221,7 @@ export function animate(rig, f, d, moveOf, dt, time) {
   if (f.st === 'sa' && rig.c.sup === 'sky') { const T = f.t; if (T < 48) { g = POSE[(T / 9 | 0) % 2 ? (T % 9 > 1 && T % 9 < 6 ? 'jabA' : 'jab') : (T % 9 > 1 && T % 9 < 6 ? 'crossA' : 'cross')]; rate = 50; } else if (T < 53) { g = POSE.upperA; rate = 34; } else if (T < 82) { const q = (T - 53) / 21; g = T < 60 ? POSE.skyUp : T < 70 ? POSE.skyTop : POSE.skyHit; rate = T < 70 ? 20 : 60; lift = T < 74 ? .62 * q + 7.4 * q * (1 - q) * (1 - .25 * q) : .62 * (1 - ((T - 74) / 8) ** 2); } else { g = T < 94 ? POSE.quake : POSE.stance; rate = 20; } }
   // Headbutt: five short ones, a step back, and one flying with the whole body
   if (f.st === 'sa' && rig.c.sup === 'head') { const T = f.t; if (T < 48) { g = POSE[T % 9 > 1 && T % 9 < 6 ? 'headA' : 'head']; rate = 46; } else if (T < 64) { g = POSE.headW; rate = 20; } else if (T < 82) { g = POSE.headF; rate = 30; lift = T < 74 ? 1.12 * sin((T - 64) / 10 * PI / 2) : 1.12 * (1 - ((T - 74) / 8) ** 2); } else { g = T < 92 ? POSE.crouch : POSE.stance; rate = 18; } }
-  const tk = 1 - Math.exp(-26 * dt); rig.turn = (rig.turn || 0) + (turn - (rig.turn || 0)) * tk; if (spin !== null) rig.turn = spin; rig.lift = lift; rig.flip.rotation.y = rig.turn * PI;
+  const tk = 1 - Math.exp(-26 * dt); rig.turn = (rig.turn || 0) + (turn - (rig.turn || 0)) * tk; spin ??= whirl; if (spin !== null) rig.turn = spin; rig.lift = lift; rig.flip.rotation.y = rig.turn * PI;
   rig.lastSt = f.st; rig.toward(g, rate, dt); rig.springs(dt); rig.apply();
   // flex: forearms point up, out of the side-view plane
   const fl = f.st === 'win' && rig.look.pose === 'flex' ? 1 : 0; rig.fx = (rig.fx || 0) + (fl - (rig.fx || 0)) * min(1, dt * 9); rig.h.L.e.rotation.x = rig.fx * 2.0; rig.h.R.e.rotation.x = -rig.fx * 2.0;

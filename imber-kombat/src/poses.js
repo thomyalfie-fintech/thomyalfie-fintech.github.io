@@ -34,6 +34,12 @@ export const POSE = {
   charge: P({ lean: .16, yaw: -.1, sy: 0, sp: .24, hd: -.3, lz: .35, lx: 1.15, le: 1.75, rz: .35, rx: 1.15, re: 1.75, az: .55, ax: .3, ak: -.75, bz: -.3, bx: .3, bk: -.6 }),
   smashA: P({ lean: .25, sp: .3, sy: .2, lz: 2.9, le: .6, rz: 2.9, re: .6, az: .5, ak: -.8, bz: -.4, bk: -.4 }),
   smash: P({ lean: -.6, sp: -.35, sy: .2, lz: 1.2, le: .1, rz: 1.2, re: .1, az: 1.2, ak: -1.4, bz: -.5, bk: -.3, ox: .15 }),
+  // Comet Kick
+  flyLo: P({ lean: .22, yaw: .1, sy: .1, sp: -.1, bz: 1.0, bk: -.05, bf: 1.2, az: -.28, ak: -.15, lz: .7, le: 1.8, rz: -.2, re: 1.4, hd: -.1 }),
+  flyHi: P({ lean: .62, yaw: .1, sy: .1, sp: -.2, bz: 1.35, bk: -.02, bf: 1.35, az: -.68, ak: -.08, lz: .4, le: 1.6, rz: -.6, re: 1.0, hd: -.3 }),
+  flyW: P({ lean: -.45, yaw: -.4, sy: .5, sp: -.15, hd: .3, lz: .2, lx: .3, le: 1.3, rz: -.8, rx: .3, re: 1.1, az: 1.2, ak: -1.7, bz: -.1, bk: -1.2, ox: -.6 }),
+  flyT: P({ lean: .1, yaw: 0, sy: .2, sp: -.2, hd: .1, lz: 1.1, lx: .3, le: 1.9, rz: .9, rx: .3, re: 2.0, az: 1.5, ak: -2.2, bz: 1.1, bk: -2.1, ox: -.45 }),
+  flyK: P({ lean: 1.0, yaw: -.1, sy: .35, sp: -.25, hd: -.5, lz: .35, lx: .2, le: .9, rz: -1.1, rx: .35, re: .4, bz: .58, bk: 0, bf: 1.2, az: .95, ak: -2.25, ox: .12 }),
   // Judo Slam: the rival's head under one arm, five squeezes, then over the hip and down. held* is the rival's side.
   lockA: P({ lean: -.3, yaw: -.25, sy: -.3, sp: -.1, hd: .15, lz: .75, lx: .12, le: .75, rz: .55, rx: -.05, re: 1.15, az: .8, ak: -.8, bz: -.45, bk: -.4, ox: .1 }),
   lock: P({ lean: -.05, yaw: -.25, sy: -.15, sp: .1, hd: -.1, lz: .6, lx: .05, le: 1.25, rz: .45, rx: -.1, re: 1.5, az: .65, ak: -.65, bz: -.55, bk: -.35, ox: .08 }),

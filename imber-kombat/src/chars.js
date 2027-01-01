@@ -1,9 +1,10 @@
 // The ten fighters. Strength, agility, intelligence and resistance go from 1 to 10.
-// PROVISIONAL (invented, adding up to 24) until Thomas sends each friend's real ones. Real so far: Gasti, Yair, Roy, Damian, Tapi, Polak. mh = height the 3D model was made at, when it is not the real one.
+// PROVISIONAL (invented, adding up to 24) until Thomas sends each friend's real ones. Real so far: Thomy, Gasti, Yair, Roy, Damian, Tapi, Polak. mh = height the 3D model was made at, when it is not the real one.
 const f = (id, name, str, agi, int, res, special, c1, c2, css, look, plain, real) => ({ id, name, weight: 78, height: 178, str, agi, int, res, special, c1, c2, glow: css, css: '#' + css.toString(16).padStart(6, '0'), look, plain, ...real });
 export const SPECIAL = { bolt: 'Energy Wave', rush: 'Bull Rush', spin: 'Cyclone Kick', quake: 'Ground Quake' };
 export const CHARS = [
-  f('thomy', 'THOMY', 6, 6, 7, 5, 'bolt', 0x1f6fb0, 0x16232e, 0x4fd2ff, { hair: 'short', top: 'tee', bottom: 'joggers' }),
+  f('thomy', 'THOMY', 5, 3, 8, 6, 'bolt', 0x1f6fb0, 0x16232e, 0x4fd2ff, { hair: 'short', top: 'tank', bottom: 'shorts', shoes: 'sneakers', gloves: 'none' }, undefined,
+    { weight: 83, height: 181, sup: 'fly', supName: 'Comet Kick', whites: true }),
   f('gasti', 'GASTI', 5, 3, 7, 2, 'rush', 0x2e8b57, 0x20262a, 0x5fe39a, { hair: 'own', top: 'own', bottom: 'own', shoes: 'own', gloves: 'none' },
     { hair: 'curly', beard: 'mustache', top: 'tee', bottom: 'shorts', shoes: 'sneakers', gloves: 'none' },
     { weight: 73, height: 180, sup: 'knee', supName: 'Flying Knee' }),

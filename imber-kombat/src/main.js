@@ -151,11 +151,11 @@ function events(list) {
   for (const e of list) {
     const x = (e.x ?? 0) / 1000; let y = (e.y ?? 0) / 1000;
     if (e.k === 'hit') {
-      const own = /^super/.test(e.mv) && chars[e.i].sup; if (own && e.mv === 'superhit') y = { head: 1.5, butt: .95, sky: 1.35, knee: 1.1, slap: 1.55, lock: .7 }[own];
+      const own = /^super/.test(e.mv) && chars[e.i].sup; if (own && e.mv === 'superhit') y = { head: 1.5, butt: .95, sky: 1.35, knee: 1.1, slap: 1.55, lock: .7, fly: 1.25 }[own];
       const vic = 1 - e.i, d = S.f[vic].x >= S.f[e.i].x ? 1 : -1; useFx(e.i); fx.burst(x, y, d, e.lvl, /super|shot/.test(e.mv) ? chars[e.i].glow : 0); rigs[vic].flashColor = chars[e.i].glow; rigs[vic].flash = calm ? .3 : 1;
       rigs[vic].impulse(y > 1.2, .5 + e.lvl * .28); let lb = own ? 0 : LIMB[e.mv]; if (Array.isArray(lb)) lb = lb[e.n]; if (lb) rigs[e.i].contact(lb, x, y);
       shake([0, .16, .3, .5, .95][e.lvl]); A.sfx('hit', e.lvl); if (vic === me || e.lvl > 2) buzz(12 * e.lvl); if (e.lvl >= 3) fx.shock(x, y, chars[e.i].glow, e.lvl === 4 ? 1.9 : 1);
-      if (own && e.mv === 'superend') pow(x, y + .3, { head: 'Bonk!', butt: 'Ka-boing!', sky: 'Ka-pow!', knee: 'Crunch!', slap: 'Slap!', lock: 'Ippon!' }[own]); else if (e.eff) pow(x, y, e.eff > 0 ? 'Effective!' : 'Weak…'); else if (looks[e.i].fx === 'comic' && e.lvl > 1) pow(x, y); if (e.mv === 'superend') stage.flash();
+      if (own && e.mv === 'superend') pow(x, y + .3, { head: 'Bonk!', butt: 'Ka-boing!', sky: 'Ka-pow!', knee: 'Crunch!', slap: 'Slap!', lock: 'Ippon!', fly: 'Kaboom!' }[own]); else if (e.eff) pow(x, y, e.eff > 0 ? 'Effective!' : 'Weak…'); else if (looks[e.i].fx === 'comic' && e.lvl > 1) pow(x, y); if (e.mv === 'superend') stage.flash();
     } else if (e.k === 'block') { fx.flash(x, y, .8, 0xbfe9ff, .12); fx.ring(x, y, .55, 0xbfe9ff); rigs[1 - e.i].impulse(1, .25); shake(.08 * e.lvl); A.sfx('block'); }
     else if (e.k === 'swing') { if (e.lvl) A.sfx('swing', e.lvl); }
     else if (e.k === 'broke') { fx.burst(x, y, 1, 3, 0xc08a4e); fx.burst(x, y, -1, 2, 0xc08a4e); A.sfx('break'); if (e.i === me) toast('Your weapon broke! It comes back next round.'); }
