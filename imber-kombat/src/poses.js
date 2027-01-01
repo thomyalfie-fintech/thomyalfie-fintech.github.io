@@ -36,9 +36,9 @@ export const POSE = {
   smash: P({ lean: -.6, sp: -.35, sy: .2, lz: 1.2, le: .1, rz: 1.2, re: .1, az: 1.2, ak: -1.4, bz: -.5, bk: -.3, ox: .15 }),
   // Big Scream: five shouts, a deep breath, and the big one. ears* is the rival's side.
   yellA: P({ lean: .05, yaw: -.4, sy: .1, sp: .08, hd: .15, lz: .2, lx: .5, le: .8, rz: -.1, rx: .5, re: .8, az: .5, ak: -.5, bz: -.4, bk: -.35, ox: 0 }),
-  yell: P({ lean: -.3, yaw: -.25, sy: 0, sp: -.15, hd: .3, lz: -.35, lx: .55, le: .5, rz: -.6, rx: .55, re: .5, az: .75, ak: -.7, bz: -.55, bk: -.25, ox: .06 }),
+  yell: P({ lean: -.3, yaw: -1.0, sy: .5, sp: -.15, hd: .3, lz: -.35, lx: .55, le: .5, rz: -.6, rx: .55, re: .5, az: .75, ak: -.7, bz: -.55, bk: -.25, ox: .06 }),
   yellW: P({ lean: .3, yaw: -.3, sy: .1, sp: .3, hd: .35, lz: .3, lx: 1.1, le: .5, rz: 0, rx: 1.1, re: .5, az: .25, ak: -.4, bz: -.6, bk: -.3, ox: -.16 }),
-  yellH: P({ lean: -.5, yaw: -.15, sy: 0, sp: -.2, hd: .55, lz: -.8, lx: .7, le: .1, rz: -.95, rx: .7, re: .1, az: 1.0, ak: -.95, bz: -.7, bk: -.15, ox: .12 }),
+  yellH: P({ lean: -.42, yaw: -1.25, sy: .6, sp: -.15, hd: .5, lz: -.8, lx: .7, le: .1, rz: -.95, rx: .7, re: .1, az: 1.0, ak: -.95, bz: -.7, bk: -.15, ox: .12 }),
   earsA: P({ lean: .12, yaw: -.3, sy: 0, sp: .1, hd: .1, lz: 1.9, lx: .55, le: 2.45, rz: 1.9, rx: .55, re: 2.45, az: .6, ak: -.6, bz: -.35, bk: -.5, ox: -.04 }),
   ears: P({ lean: .3, yaw: -.3, sy: 0, sp: .15, hd: -.2, lz: 1.9, lx: .55, le: 2.45, rz: 1.9, rx: .55, re: 2.45, az: .7, ak: -.9, bz: -.5, bk: -.7, ox: -.1 }),
   // Comet Kick
