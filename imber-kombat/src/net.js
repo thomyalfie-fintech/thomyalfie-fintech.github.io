@@ -1,6 +1,6 @@
 import { Peer } from 'peerjs';
 import { PUB } from './keys.js';
-export const VERSION = 5;
+export const VERSION = 6;
 const ALG = { name: 'ECDSA', namedCurve: 'P-256' }, SIG = { name: 'ECDSA', hash: 'SHA-256' }, enc = s => new TextEncoder().encode(s);
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const jwk = id => ({ kty: 'EC', crv: 'P-256', x: PUB[id][0], y: PUB[id][1] });

@@ -30,7 +30,7 @@ export class Rig {
   constructor(c, look) {
     const M = hasModel(c), D = M?.dim; if (!M) for (const s in look) if (look[s] === 'own') look = { ...look, [s]: c.plain?.[s] ?? 'none' };
     const H = c.height / 180, W = Math.cbrt(c.weight / (76 * H)) ** 1.6, K = H * W; this.H = H; this.c = c; this.look = look; const worn = look; if (M) look = { ...look, top: 'own', shoes: 'own', bottom: look.bottom === 'kilt' ? 'kilt' : 'own', gloves: ['boxing', 'mitts'].includes(look.gloves) ? look.gloves : 'own' }; // the tailor makes the rest
-    const skin = surf('skin', SKIN), hair = surf('knit', HAIRCOL, { roughness: .75 }), A = surf('cloth', look.c1), B = surf('cloth', look.c2), white = surf('cloth', 0xeeebe3), dark = surf('leather', 0x1e1c1d), metal = surf('metal', 0xb9bfc4), gold = surf('metal', 0xe0a83a);
+    const skin = surf('skin', SKIN), hair = surf('knit', c.hairCol || HAIRCOL, { roughness: .75 }), A = surf('cloth', look.c1), B = surf('cloth', look.c2), white = surf('cloth', 0xeeebe3), dark = surf('leather', 0x1e1c1d), metal = surf('metal', 0xb9bfc4), gold = surf('metal', 0xe0a83a);
     this.root = new THREE.Group(); this.flip = node(this.root); const h = this.h = {}; h.pz = node(this.flip); h.py = node(h.pz);
     const hw = D ? D.hw : .098 * K, sw = D ? D.sw : .212 * K, TH = D ? D.TH : .45 * H, SH = D ? D.SH : .43 * H, SP = .2 * H, CH = .31 * H, UA = D ? D.UA : .3 * H, FA = D ? D.FA : .27 * H; Object.assign(this, { TH, SH, UA, FA, hw, sw, SP, CH, K });
     const L = look, mats = [skin, hair, A, B, white, dark, metal, gold];
@@ -108,7 +108,7 @@ export class Rig {
     if (Hr === 'mohawk') { HD(cap(.1065 * H, hair, PI * .45, 1, 1.12, .86), -.012, .136, 0, 0, 0, .3); const m = surf('knit', L.c1); mats.push(m); for (let i = 0; i < 9; i++) { const a = -.9 + i * .28; HD(mesh(new THREE.ConeGeometry(.03 * H, .13 * H, 5), m), -.012 - sin(a) * .13, .14 + cos(a) * .15, 0, 0, 0, a); } }
     if (Hr === 'topknot') { scalp(.111); HD(ball(.04 * H, hair), -.03, .285, 0); HD(mesh(new THREE.TorusGeometry(.024 * H, .007, 6, 12), A), -.025, .255, 0, PI / 2); }
     // facial hair
-    const Br = M ? 'own' : L.beard, shade = surf('skin', new THREE.Color(SKIN).lerp(new THREE.Color(HAIRCOL), .42)); mats.push(shade); const jaw = (m, k) => { const g = new THREE.SphereGeometry(.0815 * H * k, 22, 12, 0, PI * 2, PI * .52, PI * .48); const o = mesh(g, m); o.scale.set(1.02, 1, .83); return HD(o, .021, .066, 0, 0, 0, .28); };
+    const Br = M ? 'own' : L.beard, shade = surf('skin', new THREE.Color(SKIN).lerp(new THREE.Color(c.hairCol || HAIRCOL), .42)); mats.push(shade); const jaw = (m, k) => { const g = new THREE.SphereGeometry(.0815 * H * k, 22, 12, 0, PI * 2, PI * .52, PI * .48); const o = mesh(g, m); o.scale.set(1.02, 1, .83); return HD(o, .021, .066, 0, 0, 0, .28); };
     const stache = (l, dr) => { for (const s of [1, -1]) HD(ball(.0145 * H, hair, .62, .62, l), .103, .067 - dr, s * .015, s * .28, 0, 0); };
     if (Br === 'stubble') jaw(shade, 1.004); if (Br === 'mustache') { stache(1.5, 0); jaw(shade, 1.002); } if (Br === 'goatee') { stache(1.3, 0); HD(ball(.027 * H, hair, .8, 1.1, .95), .092, .012, 0); } if (Br === 'beard' || Br === 'wizard') { jaw(hair, 1.07); stache(1.6, 0); }
     if (Br === 'handlebar') { stache(1.5, 0); for (const s of [1, -1]) HD(mesh(new THREE.TorusGeometry(.019 * H, .006, 6, 12, PI * 1.2), hair), .098, .078, s * .05, 0, PI / 2, s > 0 ? PI : -.6); } if (Br === 'wizard') { const g = mesh(new THREE.ConeGeometry(.066 * H, .3 * H, 14), hair); g.scale.set(.6, 1, 1); HD(g, .06, -.12, 0, PI, 0, 0); }
@@ -204,11 +204,17 @@ export function animate(rig, f, d, moveOf, dt, time) {
   // Butt Slam: same timing and damage as any super, different show. Turn round, five bumps, jump, sit on the rival.
   let turn = 0, lift = 0;
   if (f.st === 'sa' && rig.c.sup === 'butt') { const T = f.t; turn = T < 90 ? 1 : 0; if (T < 48) { g = POSE[T % 9 > 1 && T % 9 < 6 ? 'buttA' : 'butt']; rate = 46; } else if (T < 57) { g = POSE.buttA; rate = 24; } else if (T < 81) { g = POSE.sit; rate = 20; const q = min(1, (T - 57) / 17); lift = T < 74 ? sin(q * PI * .72) * 1.15 : .89 * (1 - (T - 74) / 7); } else { g = T < 90 ? POSE.buttA : POSE.stance; rate = 16; } }
+  // Mega Slap: five slaps, forehand and backhand, then a spin with a giant open hand (see Body.slap)
+  const slapping = f.st === 'sa' && rig.c.sup === 'slap' && f.t < 92; let spin = null;
+  if (f.st === 'sa' && rig.c.sup === 'slap') { const T = f.t; if (T < 48) { const back = (T / 9 | 0) % 2, load = T % 9 > 1 && T % 9 < 6; g = POSE[load ? (back ? 'slapF' : 'slapA') : (back ? 'slapB' : 'slapF')]; rate = 46; } else if (T < 72) { g = POSE.slapW; rate = 20; if (T >= 58) spin = (T - 58) / 14 * 2; } else { g = T < 92 ? POSE.slapH : POSE.stance; rate = T < 92 ? 48 : 14; if (T < 80) spin = 0; } }
+  rig.free = slapping; if (rig.body) rig.body.slap(slapping, slapping && f.t > 50 ? min(1, (f.t - 50) / 14) : 0);
+  // Flying Knee: five knees in the clinch, a step back, and a long leap with the knee in front
+  if (f.st === 'sa' && rig.c.sup === 'knee') { const T = f.t; if (T < 48) { g = POSE[T % 9 > 1 && T % 9 < 6 ? 'kneeA' : ((T + 1) / 9 | 0) % 2 ? 'kneeR' : 'kneeL']; rate = 46; } else if (T < 62) { g = POSE.headW; rate = 22; } else if (T < 84) { g = POSE.kneeF; rate = 24; lift = T < 74 ? .85 * sin((T - 62) / 12 * PI * .62) : .79 * (1 - ((T - 74) / 10) ** 2); } else { g = T < 92 ? POSE.crouch : POSE.stance; rate = 18; } }
   // Sky Punch: five punches, a leap out of the screen, and one huge punch on the way down
   if (f.st === 'sa' && rig.c.sup === 'sky') { const T = f.t; if (T < 48) { g = POSE[(T / 9 | 0) % 2 ? (T % 9 > 1 && T % 9 < 6 ? 'jabA' : 'jab') : (T % 9 > 1 && T % 9 < 6 ? 'crossA' : 'cross')]; rate = 50; } else if (T < 53) { g = POSE.upperA; rate = 34; } else if (T < 82) { const q = (T - 53) / 21; g = T < 60 ? POSE.skyUp : T < 70 ? POSE.skyTop : POSE.skyHit; rate = T < 70 ? 20 : 60; lift = T < 74 ? .62 * q + 7.4 * q * (1 - q) * (1 - .25 * q) : .62 * (1 - ((T - 74) / 8) ** 2); } else { g = T < 94 ? POSE.quake : POSE.stance; rate = 20; } }
   // Headbutt: five short ones, a step back, and one flying with the whole body
   if (f.st === 'sa' && rig.c.sup === 'head') { const T = f.t; if (T < 48) { g = POSE[T % 9 > 1 && T % 9 < 6 ? 'headA' : 'head']; rate = 46; } else if (T < 64) { g = POSE.headW; rate = 20; } else if (T < 82) { g = POSE.headF; rate = 30; lift = T < 74 ? 1.12 * sin((T - 64) / 10 * PI / 2) : 1.12 * (1 - ((T - 74) / 8) ** 2); } else { g = T < 92 ? POSE.crouch : POSE.stance; rate = 18; } }
-  const tk = 1 - Math.exp(-26 * dt); rig.turn = (rig.turn || 0) + (turn - (rig.turn || 0)) * tk; rig.lift = lift; rig.flip.rotation.y = rig.turn * PI;
+  const tk = 1 - Math.exp(-26 * dt); rig.turn = (rig.turn || 0) + (turn - (rig.turn || 0)) * tk; if (spin !== null) rig.turn = spin; rig.lift = lift; rig.flip.rotation.y = rig.turn * PI;
   rig.lastSt = f.st; rig.toward(g, rate, dt); rig.springs(dt); rig.apply();
   // flex: forearms point up, out of the side-view plane
   const fl = f.st === 'win' && rig.look.pose === 'flex' ? 1 : 0; rig.fx = (rig.fx || 0) + (fl - (rig.fx || 0)) * min(1, dt * 9); rig.h.L.e.rotation.x = rig.fx * 2.0; rig.h.R.e.rotation.x = -rig.fx * 2.0;

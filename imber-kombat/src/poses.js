@@ -34,6 +34,17 @@ export const POSE = {
   charge: P({ lean: .16, yaw: -.1, sy: 0, sp: .24, hd: -.3, lz: .35, lx: 1.15, le: 1.75, rz: .35, rx: 1.15, re: 1.75, az: .55, ax: .3, ak: -.75, bz: -.3, bx: .3, bk: -.6 }),
   smashA: P({ lean: .25, sp: .3, sy: .2, lz: 2.9, le: .6, rz: 2.9, re: .6, az: .5, ak: -.8, bz: -.4, bk: -.4 }),
   smash: P({ lean: -.6, sp: -.35, sy: .2, lz: 1.2, le: .1, rz: 1.2, re: .1, az: 1.2, ak: -1.4, bz: -.5, bk: -.3, ox: .15 }),
+  // Mega Slap: open hand, forehand and backhand, then a full turn and the big one
+  slapA: P({ lean: -.02, yaw: -.2, sy: .95, sp: 0, hd: .05, lz: 1.45, lx: .95, le: .35, rz: -.3, rx: .3, re: 1.5, az: .5, ak: -.5, bz: -.45, bk: -.35, ox: 0 }),
+  slapF: P({ lean: -.2, yaw: -.1, sy: -.95, sp: 0, hd: .05, lz: 1.75, lx: -.1, le: .12, rz: -.3, rx: .3, re: 1.5, az: .7, ak: -.65, bz: -.55, bk: -.2, ox: .08 }),
+  slapB: P({ lean: -.12, yaw: -.3, sy: -.1, sp: 0, hd: .05, lz: 1.75, lx: .25, le: .05, rz: -.3, rx: .3, re: 1.5, az: .65, ak: -.6, bz: -.5, bk: -.2, ox: .06 }),
+  slapW: P({ lean: .22, yaw: -.5, sy: 1.15, sp: .1, hd: -.05, lz: .5, lx: 1.45, le: .25, rz: .5, rx: .5, re: 1.4, az: .9, ak: -1.0, bz: -.35, bk: -.5, ox: -.2 }),
+  slapH: P({ lean: -.38, yaw: .15, sy: -1.15, sp: -.1, hd: .2, lz: 1.95, lx: -.05, le: 0, rz: -1.0, rx: .5, re: .6, az: .95, ak: -.95, bz: -.75, bk: -.1, ox: .3 }),
+  // Flying Knee: holds the rival's neck for five knees, steps back, and flies in knee first
+  kneeA: P({ lean: -.22, yaw: -.3, sy: 0, sp: -.1, hd: .1, lz: 1.75, lx: .1, le: .55, rz: 1.75, rx: .1, re: .55, az: .6, ak: -.55, bz: -.6, bk: -.5, ox: .02 }),
+  kneeR: P({ lean: .2, yaw: .35, sy: -.3, sp: -.25, hd: -.1, lz: 1.45, lx: .1, le: .7, rz: 1.45, rx: .1, re: .7, bz: 1.75, bk: -2.25, bf: .5, az: -.22, ak: -.12, ox: .24 }),
+  kneeL: P({ lean: .2, yaw: -.5, sy: .4, sp: -.25, hd: -.1, lz: 1.45, lx: .1, le: .7, rz: 1.45, rx: .1, re: .7, az: 1.75, ak: -2.25, af: .5, bz: -.22, bk: -.12, ox: .24 }),
+  kneeF: P({ lean: .12, yaw: .3, sy: -.4, sp: -.1, hd: -.1, lz: 2.5, lx: .25, le: .9, rz: -.7, rx: .2, re: 1.3, bz: 1.7, bk: -2.3, bf: .5, az: -.55, ak: -1.1, ox: .42 }),
   // Sky Punch: coil, leap very high with the fist pulled back, come down fist first
   skyUp: P({ lean: .05, yaw: -.3, sy: .6, sp: .2, hd: -.3, lz: 2.7, le: .2, rz: -.5, re: 1.9, az: 1.2, ak: -1.7, bz: -.25, bk: -.5 }),
   skyTop: P({ lean: -.1, yaw: -.5, sy: -.7, sp: .25, hd: -.25, lz: 1.5, le: .2, rz: -1.1, re: 1.9, az: 1.6, ak: -2.0, bz: .3, bk: -1.9 }),
