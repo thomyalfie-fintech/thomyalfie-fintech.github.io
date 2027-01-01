@@ -158,7 +158,7 @@ export class Rig {
     const A = (a, z, x, e, s) => { a.j.rotation.set(-s * x, -c, z); a.e.rotation.z = e; }; A(h.L, g('lz'), p.lx, g('le'), -1); A(h.R, g('rz'), p.rx, g('re'), 1); this.wrist.rotation.z = p.w - PI / 2;
     const G = (l, z, x, k, f, s) => { l.j.rotation.set(-s * x, -y, z); l.k.rotation.z = k; const flat = -(lean + z + k), n = 'f' + s, w = f === null ? max(-.9, min(.9, flat)) : f - .9; this[n] = (this[n] ?? 0) + (w - (this[n] ?? 0)) * .5; l.f.rotation.z = this[n]; }; G(h.A, g('az'), p.ax, g('ak'), p.af, -1); G(h.B, g('bz'), p.bx, g('bk'), p.bf, 1);
   }
-  ground(y) { this.flip.position.y = 0; this.root.updateMatrixWorld(true); let m = 9; for (const [o, r] of this.probe) m = min(m, this.v.setFromMatrixPosition(o.matrixWorld).y - this.root.position.y - r); this.flip.position.y = y - m; this.root.updateMatrixWorld(true); this.body?.sync(this.h); }
+  ground(y) { y += this.lift || 0; this.flip.position.y = 0; this.root.updateMatrixWorld(true); let m = 9; for (const [o, r] of this.probe) m = min(m, this.v.setFromMatrixPosition(o.matrixWorld).y - this.root.position.y - r); this.flip.position.y = y - m; this.root.updateMatrixWorld(true); this.body?.sync(this.h); }
   // Inverse kinematics: bend the hitting arm or leg so it really lands on the contact point
   contact(limbName, x, y) { this.reach = { n: limbName, x, y, w: 1 }; }
   solve(face, dt) {
@@ -201,6 +201,12 @@ export function animate(rig, f, d, moveOf, dt, time) {
     case 'win': { const k = rig.look.pose; g = POSE[k] || POSE.win; rate = 9; if (k === 'dance') { g = POSE[f.t % 40 < 20 ? 'dance1' : 'dance2']; rate = 13; } if (k === 'clap') { g = Object.assign(tmp, POSE.clap); const o = f.t % 44 < 9 ? 0 : .35; g.lx += o; g.rx += o; rate = 22; } if (k === 'flex') { g = Object.assign(tmp, POSE.flex); g.lz = g.rz = 0; g.flex = 1; } break; }
     case 'lose': g = POSE.lose; rate = 8; break;
   }
+  // Butt Slam: same timing and damage as any super, different show. Turn round, five bumps, jump, sit on the rival.
+  let turn = 0, lift = 0;
+  if (f.st === 'sa' && rig.c.sup === 'butt') { const T = f.t; turn = T < 90 ? 1 : 0; if (T < 48) { g = POSE[T % 9 > 1 && T % 9 < 6 ? 'buttA' : 'butt']; rate = 46; } else if (T < 57) { g = POSE.buttA; rate = 24; } else if (T < 81) { g = POSE.sit; rate = 20; const q = min(1, (T - 57) / 17); lift = T < 74 ? sin(q * PI * .72) * 1.15 : .89 * (1 - (T - 74) / 7); } else { g = T < 90 ? POSE.buttA : POSE.stance; rate = 16; } }
+  // Headbutt: five short ones, a step back, and one flying with the whole body
+  if (f.st === 'sa' && rig.c.sup === 'head') { const T = f.t; if (T < 48) { g = POSE[T % 9 > 1 && T % 9 < 6 ? 'headA' : 'head']; rate = 46; } else if (T < 64) { g = POSE.headW; rate = 20; } else if (T < 82) { g = POSE.headF; rate = 30; lift = T < 74 ? 1.12 * sin((T - 64) / 10 * PI / 2) : 1.12 * (1 - ((T - 74) / 8) ** 2); } else { g = T < 92 ? POSE.crouch : POSE.stance; rate = 18; } }
+  const tk = 1 - Math.exp(-26 * dt); rig.turn = (rig.turn || 0) + (turn - (rig.turn || 0)) * tk; rig.lift = lift; rig.flip.rotation.y = rig.turn * PI;
   rig.lastSt = f.st; rig.toward(g, rate, dt); rig.springs(dt); rig.apply();
   // flex: forearms point up, out of the side-view plane
   const fl = f.st === 'win' && rig.look.pose === 'flex' ? 1 : 0; rig.fx = (rig.fx || 0) + (fl - (rig.fx || 0)) * min(1, dt * 9); rig.h.L.e.rotation.x = rig.fx * 2.0; rig.h.R.e.rotation.x = -rig.fx * 2.0;

@@ -1,6 +1,6 @@
-// The ten fighters. Stats are PROVISIONAL until Thomas sends each friend's real ones:
-// strength, agility, intelligence and resistance always add up to 24.
-const f = (id, name, str, agi, int, res, special, c1, c2, css, look, plain) => ({ id, name, weight: 78, height: 178, str, agi, int, res, special, c1, c2, glow: css, css: '#' + css.toString(16).padStart(6, '0'), look, plain });
+// The ten fighters. Strength, agility, intelligence and resistance go from 1 to 10.
+// PROVISIONAL (invented, adding up to 24) until Thomas sends each friend's real ones. Real so far: Tapi; Polak, except agility.
+const f = (id, name, str, agi, int, res, special, c1, c2, css, look, plain, real) => ({ id, name, weight: 78, height: 178, str, agi, int, res, special, c1, c2, glow: css, css: '#' + css.toString(16).padStart(6, '0'), look, plain, ...real });
 export const SPECIAL = { bolt: 'Energy Wave', rush: 'Bull Rush', spin: 'Cyclone Kick', quake: 'Ground Quake' };
 export const CHARS = [
   f('thomy', 'THOMY', 6, 6, 7, 5, 'bolt', 0x1f6fb0, 0x16232e, 0x4fd2ff, { hair: 'short', top: 'tee', bottom: 'joggers' }),
@@ -11,8 +11,10 @@ export const CHARS = [
   f('roi', 'ROI', 6, 7, 5, 6, 'quake', 0x6a4bc4, 0x1d1a2c, 0xb494ff, { hair: 'side', top: 'tank', bottom: 'joggers' }),
   f('rotem', 'ROTEM', 5, 7, 7, 5, 'bolt', 0xd1477a, 0x271a22, 0xff86b4, { hair: 'short', top: 'tee', bottom: 'shorts' }),
   f('shadma', 'SHADMA', 7, 6, 4, 7, 'quake', 0x8a5a2b, 0x231b14, 0xf0a860, { hair: 'buzz', top: 'tank', bottom: 'joggers' }),
-  f('tapi', 'TAPI', 4, 9, 6, 5, 'spin', 0x20a5a0, 0x14282a, 0x55f0e4, { hair: 'curly', top: 'tee', bottom: 'shorts' }),
+  f('tapi', 'TAPI', 9, 5, 2, 6, 'spin', 0x20a5a0, 0x14282a, 0x55f0e4, { hair: 'curly', top: 'tee', bottom: 'shorts' }, undefined,
+    { weight: 87, height: 187, sup: 'butt', supName: 'Butt Slam' }),
   f('damian', 'DAMIAN', 6, 5, 8, 5, 'bolt', 0x8e9aa3, 0x1b2126, 0xe4eef4, { hair: 'side', top: 'tee', bottom: 'joggers' }),
-  f('polak', 'POLAK', 7, 4, 5, 8, 'rush', 0xc9c23a, 0x26261a, 0xf5ee6a, { hair: 'short', top: 'tank', bottom: 'joggers' }),
+  f('polak', 'POLAK', 5, 5, 3, 8, 'rush', 0xc9c23a, 0x26261a, 0xf5ee6a, { hair: 'short', top: 'tank', bottom: 'joggers' }, undefined,
+    { weight: 70, height: 178, sup: 'head', supName: 'Headbutt' }),
 ];
 export const charOf = id => CHARS.find(c => c.id === id);

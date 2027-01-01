@@ -34,6 +34,15 @@ export const POSE = {
   charge: P({ lean: .16, yaw: -.1, sy: 0, sp: .24, hd: -.3, lz: .35, lx: 1.15, le: 1.75, rz: .35, rx: 1.15, re: 1.75, az: .55, ax: .3, ak: -.75, bz: -.3, bx: .3, bk: -.6 }),
   smashA: P({ lean: .25, sp: .3, sy: .2, lz: 2.9, le: .6, rz: 2.9, re: .6, az: .5, ak: -.8, bz: -.4, bk: -.4 }),
   smash: P({ lean: -.6, sp: -.35, sy: .2, lz: 1.2, le: .1, rz: 1.2, re: .1, az: 1.2, ak: -1.4, bz: -.5, bk: -.3, ox: .15 }),
+  // Headbutt: grabs the rival by the shoulders, rears back, and ends with a flying one
+  headA: P({ lean: .22, yaw: -.2, sy: 0, sp: .38, hd: .35, lz: 1.35, lx: .12, le: .45, rz: 1.35, rx: .12, re: .45, az: .6, ak: -.5, bz: -.25, bk: -.55, ox: 0 }),
+  head: P({ lean: -.34, yaw: -.2, sy: 0, sp: -.5, hd: -.5, lz: 1.5, lx: .2, le: 1.0, rz: 1.5, rx: .2, re: 1.0, az: .85, ak: -.75, bz: -.55, bk: -.2, ox: .2 }),
+  headW: P({ lean: -.5, yaw: -.1, sy: 0, sp: -.1, hd: .5, lz: -.7, lx: .2, le: .3, rz: -.7, rx: .2, re: .3, az: 1.5, ak: -1.9, bz: .6, bk: -1.9, ox: -.35 }),
+  headF: P({ lean: -1.42, yaw: 0, sy: 0, sp: -.05, hd: .12, lz: -.15, lx: .12, le: .1, rz: -.15, rx: .12, re: .1, az: 0, ax: .05, ak: -.1, bz: -.1, bx: .05, bk: -.25, ox: -.12 }),
+  // Butt Slam: drawn facing away from the rival (the whole body is turned round while it lasts)
+  buttA: P({ lean: -.3, yaw: 0, sy: 0, sp: -.1, hd: .2, lz: .6, lx: .25, le: 1.5, rz: .6, rx: .25, re: 1.5, az: .85, ax: .16, ak: -1.25, bz: .75, bx: .16, bk: -1.25, ox: -.12 }),
+  butt: P({ lean: -.95, yaw: 0, sy: 0, sp: -.1, hd: .75, lz: 1.25, lx: .3, le: .5, rz: 1.25, rx: .3, re: .5, az: 1.1, ax: .18, ak: -.35, bz: .95, bx: .18, bk: -.3, ox: .34 }),
+  sit: P({ lean: .12, yaw: 0, sy: 0, sp: -.15, hd: .1, lz: 2.3, lx: .6, le: .5, rz: 2.3, rx: .6, re: .5, az: 1.55, ax: .22, ak: -.7, bz: 1.45, bx: .22, bk: -.7, ox: .62 }),
   hitHi: P({ lean: .22, sp: .4, hd: .55, sy: .4, lz: .3, le: .9, rz: -.3, re: .8, az: .5, ak: -.3, bz: -.25, bk: -.6 }),
   hitMid: P({ lean: -.35, sp: -.55, hd: -.1, lz: .8, le: 1.4, rz: .7, re: 1.5, az: .3, ak: -.5, bz: -.1, bk: -.7, ox: -.08 }),
   fall: P({ lean: 1.15, yaw: -.3, sp: .2, hd: .25, lz: 1.7, lx: .6, le: .3, rz: 1.3, rx: .7, re: .4, az: .9, ak: -.7, bz: .4, bk: -.4 }),

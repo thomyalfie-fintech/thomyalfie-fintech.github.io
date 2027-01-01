@@ -149,12 +149,13 @@ const shake = n => { cam.shake = Math.min(1, cam.shake + (calm ? n * .2 : n)); }
 const useFx = i => { const n = fx.styleOf(looks[i].fx); if (fx.style.id !== looks[i].fx) fx.setStyle(n); };
 function events(list) {
   for (const e of list) {
-    const x = (e.x ?? 0) / 1000, y = (e.y ?? 0) / 1000;
+    const x = (e.x ?? 0) / 1000; let y = (e.y ?? 0) / 1000;
     if (e.k === 'hit') {
+      const own = /^super/.test(e.mv) && chars[e.i].sup; if (own && e.mv === 'superhit') y = own === 'head' ? 1.5 : .95;
       const vic = 1 - e.i, d = S.f[vic].x >= S.f[e.i].x ? 1 : -1; useFx(e.i); fx.burst(x, y, d, e.lvl, /super|shot/.test(e.mv) ? chars[e.i].glow : 0); rigs[vic].flashColor = chars[e.i].glow; rigs[vic].flash = calm ? .3 : 1;
-      rigs[vic].impulse(y > 1.2, .5 + e.lvl * .28); let lb = LIMB[e.mv]; if (Array.isArray(lb)) lb = lb[e.n]; if (lb) rigs[e.i].contact(lb, x, y);
+      rigs[vic].impulse(y > 1.2, .5 + e.lvl * .28); let lb = own ? 0 : LIMB[e.mv]; if (Array.isArray(lb)) lb = lb[e.n]; if (lb) rigs[e.i].contact(lb, x, y);
       shake([0, .16, .3, .5, .95][e.lvl]); A.sfx('hit', e.lvl); if (vic === me || e.lvl > 2) buzz(12 * e.lvl); if (e.lvl >= 3) fx.shock(x, y, chars[e.i].glow, e.lvl === 4 ? 1.9 : 1);
-      if (e.eff) pow(x, y, e.eff > 0 ? 'Effective!' : 'Weak…'); else if (looks[e.i].fx === 'comic' && e.lvl > 1) pow(x, y); if (e.mv === 'superend') stage.flash();
+      if (own && e.mv === 'superend') pow(x, y + .3, own === 'head' ? 'Bonk!' : 'Ka-boing!'); else if (e.eff) pow(x, y, e.eff > 0 ? 'Effective!' : 'Weak…'); else if (looks[e.i].fx === 'comic' && e.lvl > 1) pow(x, y); if (e.mv === 'superend') stage.flash();
     } else if (e.k === 'block') { fx.flash(x, y, .8, 0xbfe9ff, .12); fx.ring(x, y, .55, 0xbfe9ff); rigs[1 - e.i].impulse(1, .25); shake(.08 * e.lvl); A.sfx('block'); }
     else if (e.k === 'swing') { if (e.lvl) A.sfx('swing', e.lvl); }
     else if (e.k === 'broke') { fx.burst(x, y, 1, 3, 0xc08a4e); fx.burst(x, y, -1, 2, 0xc08a4e); A.sfx('break'); if (e.i === me) toast('Your weapon broke! It comes back next round.'); }
@@ -163,7 +164,7 @@ function events(list) {
     else if (e.k === 'wall') { shake(.35); A.sfx('hit', 2); fx.ring(x, y + .9, .9, 0xbfe9ff); }
     else if (e.k === 'shot') A.sfx(e.kind === 'flop' ? 'swing' : 'shot', 2); else if (e.k === 'charge') A.sfx('charge');
     else if (e.k === 'clash') { fx.burst(x, y, 1, 2); fx.burst(x, y, -1, 2); A.sfx('hit', 2); }
-    else if (e.k === 'super') { cam.cine = .95; cam.who = e.i; useFx(e.i); A.sfx('super'); const q = S.f[e.i].x / 1000, g = chars[e.i].glow; fx.shock(q, 1.2, g, 1.5); fx.flash(q, 1.2, 2.4, g, .5); fx.burst(q, .3, 1, 3, g); fx.burst(q, .3, -1, 3, g); const b = $('#superband'); b.firstElementChild.textContent = chars[e.i].name + ' power up'; b.style.setProperty('--c', chars[e.i].css); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 950); stage.flash(); }
+    else if (e.k === 'super') { cam.cine = .95; cam.who = e.i; useFx(e.i); A.sfx('super'); const q = S.f[e.i].x / 1000, g = chars[e.i].glow; fx.shock(q, 1.2, g, 1.5); fx.flash(q, 1.2, 2.4, g, .5); fx.burst(q, .3, 1, 3, g); fx.burst(q, .3, -1, 3, g); const b = $('#superband'); b.firstElementChild.textContent = chars[e.i].supName || chars[e.i].name + ' power up'; b.style.setProperty('--c', chars[e.i].css); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 950); stage.flash(); }
     else if (e.k === 'go') { say('Fight!'); A.sfx('gong'); }
     else if (e.k === 'ko' || e.k === 'time') { say(e.k === 'time' ? 'Time' : 'K.O.'); A.sfx(e.k === 'ko' ? 'ko' : 'gong'); if (e.k === 'ko') stage.flash(); buzz([60, 40, 120]); }
     else if (e.k === 'end') finish(e.w);
