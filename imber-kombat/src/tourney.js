@@ -92,7 +92,7 @@ export function createTour(g) {
 
   /* ---------- the waiting room ---------- */
   function enter(m) { leave(); R = { id: m.id, m, foe: foe(m), code: '', base: '', rounds: '', playing: false, busy: false, tried: 0, clash: 0, said: '' }; roomShow(); g.load([m.a, m.b]); ping(); R.timer = setInterval(ping, 5000); R.clock = setInterval(roomClock, 500); }
-  function roomShow() { room.querySelector('#rt').textContent = STAGE[R.m.stage]; room.querySelector('.pair').replaceChildren(...duel(R.m.a, R.m.b)); room.querySelector('.two').replaceChildren(btn('Leave', () => { g.ok(); leave(); open('me'); })); g.show('troom'); roomClock(); }
+  function roomShow() { room.querySelector('#rt').textContent = R.m.stage === 'L' ? 'League match' : STAGE[R.m.stage]; room.querySelector('.pair').replaceChildren(...duel(R.m.a, R.m.b)); room.querySelector('.two').replaceChildren(btn('Leave', () => { g.ok(); leave(); open('me'); })); g.show('troom'); roomClock(); }
   function roomClock() {
     if (!R || room.hidden) return; const s = R.last, t = now(), rc = room.querySelector('#rc'); let msg = R.said || (s?.foeHere ? `${name(R.foe)} is here. Connecting…` : `Waiting for ${name(R.foe)}…`), c = '';
     if (s) { if (t < s.at && !s.foeHere) { c = left(s.at - t); msg = `The match is at ${hhmm(s.at)}. It can start as soon as you are both here.`; } else if (s.dead && !s.foeHere) { c = left(s.dead - t); msg = `If ${name(R.foe)} does not arrive in time, you win 2-0.`; } }

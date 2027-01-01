@@ -6,7 +6,7 @@
 #tbody{flex:1;min-height:0;overflow:auto;touch-action:pan-y;padding:0 10px calc(18px + var(--sb));width:min(100%,680px);margin:0 auto}
 #tbody p{line-height:1.35;margin-bottom:8px}#tbody .note{color:var(--dim)}#tbody .champ{font:400 38px/1.05 Titulo,sans-serif;color:var(--gold);text-align:center;margin:6px 0 10px;text-transform:uppercase}
 .pair{display:flex;gap:14px;justify-content:center;margin-bottom:8px}
-.duo{position:relative;width:128px;height:112px;background:#111 50% 0/104%;box-shadow:inset 0 -4px 0 var(--p1)}.duo+.duo{box-shadow:inset 0 -4px 0 var(--p2);}.duo span{position:absolute;left:0;right:0;bottom:4px;background:#04060dcc;text-align:center;font:400 22px/25px Titulo,sans-serif}
+.duo{position:relative;width:128px;height:112px;background:#111 50% 78%/cover;box-shadow:inset 0 -4px 0 var(--p1)}.duo+.duo{box-shadow:inset 0 -4px 0 var(--p2);}.duo span{position:absolute;left:0;right:0;bottom:4px;background:#04060dcc;text-align:center;font:400 22px/25px Titulo,sans-serif}
 #tbody .time{text-align:center;font-size:18px}#tbody .time b{color:var(--rain);font-variant-numeric:tabular-nums}#tbody .asked{text-align:center;font-size:17px}#tbody .asked b{color:var(--gold)}
 .two .yes{color:#2a1600}.two .yes::before{background:linear-gradient(#ffeaa6,var(--gold) 50%,#f6b62e);box-shadow:none}.two .danger::before{background:#a32b17;box-shadow:inset 0 0 0 1.5px #ffb3a3}
 .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-bottom:8px}.chips button{min-height:44px;background:var(--panel2);box-shadow:inset 0 0 0 1.5px var(--line)}.chips .on{background:var(--text);color:var(--ink)}
