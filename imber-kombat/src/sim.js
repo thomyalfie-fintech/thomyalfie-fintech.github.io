@@ -137,7 +137,7 @@ function connect(S, i, m, name, px, py) {
     if (W && W.id === 'sword') { set(a, 'bstun', { low: 0, mv: '' }); a.stun = 27; a.vx = -away * 45; }
     if (Math.abs(o.x) >= WALL - 5 && !m.fromShot) a.vx = -away * Math.abs(m.push);
     gain(S, i, 12); gain(S, 1 - i, 16);
-    S.freeze = 3 + m.lvl;
+    S.freeze = 4 + m.lvl;
     S.ev.push({ k: 'block', i, x: px, y: py, lvl: m.lvl });
     return;
   }
@@ -165,8 +165,8 @@ function connect(S, i, m, name, px, py) {
     set(o, 'fall', { low: 0 }); o.vy = Math.max(60, (m.launch || 70) - o.juggle * 18); o.y = Math.max(o.y, 1);
   } else { const low = o.low; set(o, 'hit', { low }); o.stun = m.stun + (counter ? 5 : 0); o.high = py > 1200 ? 1 : 0; }
   if (Math.abs(o.x) >= WALL - 5 && grounded(a) && !m.fromShot) a.vx = -away * div(Math.abs(m.push), 2);
-  S.freeze = o.hp === 0 ? 16 : 4 + m.lvl * 2;
-  S.ev.push({ k: 'hit', i, x: px, y: py, lvl: m.lvl, mv: name, dmg: n, counter, eff });
+  S.freeze = o.hp === 0 ? 24 : 5 + m.lvl * 3;
+  S.ev.push({ k: 'hit', i, x: px, y: py, lvl: m.lvl, mv: name, dmg: n, counter, eff, wpn: W ? W.id : '' });
 }
 
 function act(S, i, inp) {
@@ -235,10 +235,10 @@ function act(S, i, inp) {
     case 'sa': {
       const px = f.x + f.face * 750;
       const k = SUPER_HITS.indexOf(f.t);
-      if (k >= 0) { hurt(S, i, 38); S.freeze = 3; S.ev.push({ k: 'hit', i, x: px, y: k % 2 ? 1450 : 1050, lvl: 2, mv: 'superhit', n: k }); o.t = 0; o.stun = k; }
+      if (k >= 0) { hurt(S, i, 38); S.freeze = 4; S.ev.push({ k: 'hit', i, x: px, y: k % 2 ? 1450 : 1050, lvl: 2, mv: 'superhit', n: k }); o.t = 0; o.stun = k; }
       if (f.t === 60) S.ev.push({ k: 'charge', i });
       if (f.t === SUPER_END) {
-        hurt(S, i, 260); S.freeze = o.hp === 0 ? 20 : 14;
+        hurt(S, i, 260); S.freeze = o.hp === 0 ? 28 : 20;
         set(o, 'fall', { vy: 165, y: 1, juggle: 4 }); o.vx = f.face * 62;
         S.ev.push({ k: 'hit', i, x: px, y: 1250, lvl: 4, mv: 'superend' });
       }

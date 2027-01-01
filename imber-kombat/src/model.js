@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { measure, dress } from './tailor.js';
+import { smooth } from './smooth.js';
 import { FILES } from './files.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 // A friend's own 3D model, driven by the same joints as the placeholder fighters.
@@ -20,6 +21,7 @@ export function trim(keep) { // frees the models seen longest ago, beyond four
 }
 async function load(id) {
     const { scene } = await new GLTFLoader().loadAsync(`fighters/${id}.glb?v=${FILES[id]}`); scene.updateMatrixWorld(true);
+    scene.traverse(o => { if (o.isMesh && o.name !== 'slot_hair') { const g = smooth(o.geometry); if (g !== o.geometry) { o.geometry.dispose(); o.geometry = g; } } });
     const b = {}, pos = {}, bind = {}; scene.traverse(o => { if (o.isBone) { b[o.name] = o; pos[o.name] = o.getWorldPosition(new V()); bind[o.name] = o.getWorldQuaternion(new Q()); } });
     const seg = (x, y) => pos[x].distanceTo(pos[y]), rest = {};
     for (const n in b) rest[n] = YAW.clone().multiply(bind[n]);
