@@ -4,7 +4,8 @@ const f = (id, name, str, agi, int, res, special, c1, c2, css, look, plain, real
 export const SPECIAL = { bolt: 'Energy Wave', rush: 'Bull Rush', spin: 'Cyclone Kick', quake: 'Ground Quake' };
 export const CHARS = [
   f('thomy', 'THOMY', 6, 6, 7, 5, 'bolt', 0x1f6fb0, 0x16232e, 0x4fd2ff, { hair: 'short', top: 'tee', bottom: 'joggers' }),
-  f('gasti', 'GASTI', 5, 3, 7, 2, 'rush', 0x2e8b57, 0x20262a, 0x5fe39a, { hair: 'buzz', top: 'tank', bottom: 'shorts' }, undefined,
+  f('gasti', 'GASTI', 5, 3, 7, 2, 'rush', 0x2e8b57, 0x20262a, 0x5fe39a, { hair: 'own', top: 'own', bottom: 'own', shoes: 'own', gloves: 'none' },
+    { hair: 'curly', beard: 'mustache', top: 'tee', bottom: 'shorts', shoes: 'sneakers', gloves: 'none' },
     { weight: 73, height: 180, sup: 'knee', supName: 'Flying Knee' }),
   f('yair', 'YAIR', 7, 2, 5, 9, 'spin', 0xe0a020, 0x2a2118, 0xffd24a, { hair: 'curly', top: 'tee', bottom: 'joggers', face: 'glasses' }, undefined,
     { weight: 92, height: 175, sup: 'slap', supName: 'Mega Slap', hairCol: 0xa8431c }),
