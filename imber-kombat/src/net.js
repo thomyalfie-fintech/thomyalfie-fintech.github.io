@@ -1,5 +1,6 @@
 import { Peer } from 'peerjs';
 import { PUB } from './keys.js';
+import { SALT, ROUNDS, SEALS } from './codes.js';
 export const VERSION = 10;
 const ALG = { name: 'ECDSA', namedCurve: 'P-256' }, SIG = { name: 'ECDSA', hash: 'SHA-256' }, enc = s => new TextEncoder().encode(s);
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -8,6 +9,14 @@ export async function sign(id, d, text) { const k = await crypto.subtle.importKe
 export async function verify(id, sig, text) { try { const k = await crypto.subtle.importKey('jwk', jwk(id), ALG, false, ['verify']); return await crypto.subtle.verify(SIG, k, un(sig), enc(text)); } catch { return false; } }
 // does this personal key really belong to that fighter?
 export async function checkKey(id, d) { if (!Object.hasOwn(PUB, id)) return false; try { return await verify(id, await sign(id, d, 'ok'), 'ok'); } catch { return false; } }
+// a friend types their own code: it unlocks their personal key, which stays on the phone. Slow on purpose, so codes cannot be guessed
+export const tidyCode = s => (s || '').normalize('NFD').toLowerCase().replace(/[^a-z]/g, '').slice(0, 40);
+export async function openCode(text) {
+  const code = tidyCode(text), raw = s => un(s.replace(/-/g, '+').replace(/_/g, '/')); if (code.length < 12) return null;
+  const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: raw(SALT), iterations: ROUNDS }, await crypto.subtle.importKey('raw', enc(code), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  for (const id in SEALS) { const [iv, box] = SEALS[id].split('.'); try { return { id, d: new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw(iv), additionalData: enc(id) }, k, raw(box))) }; } catch { /* not this one */ } }
+  return null;
+}
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const newCode = () => [...crypto.getRandomValues(new Uint8Array(6))].map(n => ABC[n % ABC.length]).join('');
 export const cleanCode = s => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);

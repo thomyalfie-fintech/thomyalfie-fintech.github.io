@@ -12,7 +12,7 @@ const TABS = [['me', 'My match'], ['table', 'Table'], ['days', 'Matches'], ['fin
 // g: what the game lends us → app, face(id), ok(), toast(t), show(id), menu(), needKey(), load(ids), fight(o), drop(), inFight(), sound(n)
 export function createTour(g) {
   let D = null, tab = 'me', err = '', picking = null, sure = false, R = null, loading = false, painted = '';
-  const box = el('section', '', `<button class="back" id="tback">Back</button><div id="ttabs" class="seg"></div><div id="tbody"></div>`), room = el('section', 'sheet', `<h2 class="big" id="rt"></h2><div class="duel"></div><p id="rm" role="status"></p><div id="rc"></div><div class="two"></div>`);
+  const box = el('section', '', `<button class="back" id="tback">Back</button><div id="ttabs" class="seg"></div><div id="tbody"></div>`), room = el('section', 'sheet', `<h2 class="big" id="rt"></h2><div class="pair"></div><p id="rm" role="status"></p><div id="rc"></div><div class="two"></div>`);
   box.id = 'tour'; room.id = 'troom'; box.hidden = room.hidden = true; g.app.insertBefore(box, document.getElementById('toast')); g.app.insertBefore(room, document.getElementById('toast'));
   const body = box.querySelector('#tbody'), openBtn = document.getElementById('tourney');
   box.querySelector('#tback').onclick = () => { g.ok(); g.menu(); };
@@ -23,11 +23,11 @@ export function createTour(g) {
 
   async function refresh() { if (loading) return; loading = true; try { D = await getState(); err = ''; } catch (e) { err = e.message; } loading = false; badge(); if (!box.hidden) draw(); }
   // one action with its button: nothing is pressed twice, and a failure is said out loud
-  async function act(b, op, data, done) { g.ok(); b.disabled = true; try { D = { ...D, ...await post(op, data) }; picking = null; sure = false; if (done) g.toast(done); } catch (e) { g.toast(e.message); refresh(); } b.disabled = false; badge(); draw(true); }
+  async function act(b, op, data, done) { g.ok(); b.disabled = true; try { D = { ...D, ...await post(op, data) }; picking = null; sure = false; if (done) g.toast(done); } catch (e) { g.toast(e.message); refresh(); } b.disabled = false; badge(); draw(true); body.scrollTop = 0; }
   function badge() {
     if (!openBtn) return; const m = next(), t = m && m.at - now(); let s = '';
     if (D?.cur?.champ) s = `${name(D.cur.champ)} is the champion`; else if (m?.ask && m.ask.by !== save.me) s = `${name(foe(m))} asks for another time`; else if (m) s = t <= EARLY ? `Fight ${name(foe(m))} now` : `${when(m.at)} vs ${name(foe(m))}`; else if (D?.cur) s = 'See the table';
-    openBtn.innerHTML = 'Tournament' + (s ? `<small>${s}</small>` : ''); openBtn.classList.toggle('hot', !!m && (t <= EARLY || (!!m.ask && m.ask.by !== save.me)));
+    openBtn.querySelector('small').textContent = s; openBtn.classList.toggle('hot', !!m && (t <= EARLY || (!!m.ask && m.ask.by !== save.me)));
   }
   const duel = (a, b) => [a, b].map(id => { const e = el('div', 'duo'); e.style.backgroundImage = `url(${g.face(id)})`; e.style.setProperty('--c', charOf(id).css); e.append(el('span', '', name(id))); return e; });
 
@@ -55,7 +55,7 @@ export function createTour(g) {
       const m = next();
       if (!m) out.push(el('p', 'note', c.phase === 'league' || c.phase === 'tie' ? 'You have played all your matches. Now wait for the others.' : 'Your tournament is over. See the finals.'));
       else {
-        const t = m.at - now(), q = m.ask, d = el('div', 'duel'); d.append(...duel(m.a, m.b)); out.push(d);
+        const t = m.at - now(), q = m.ask, d = el('div', 'pair'); d.append(...duel(m.a, m.b)); out.push(d);
         out.push(el('p', 'time', `${STAGE[m.stage]}, ${when(m.at)} <b data-at="${m.at}"></b>`));
         if (q && q.by !== save.me) { const row = el('div', 'two'), y = btn(`Accept ${hhmm(q.time)}`, () => act(y, 'answer', { match: m.id, yes: true, time: q.time }, `New time: ${hhmm(q.time)}`), 'yes'), n = btn(`Keep ${hhmm(m.at)}`, () => act(n, 'answer', { match: m.id, yes: false }, 'The match stays at the same time.')); row.append(y, n); out.push(el('p', 'asked', `${name(q.by)} asks to fight at <b>${hhmm(q.time)}</b>.`), row); }
         else if (q) { const b = btn('Take back the request', () => act(b, 'ask', { match: m.id, time: null }, 'Request taken back.')); const row = el('div', 'two'); row.append(b); out.push(el('p', 'asked', `You asked for <b>${hhmm(q.time)}</b>. Waiting for ${name(foe(m))} to accept.`), row); }
@@ -74,7 +74,7 @@ export function createTour(g) {
   const none = () => [el('p', 'note', D.next ? `The next tournament starts on ${dOf(D.next)}.` : 'There is no tournament right now.')];
   function drawTable() {
     if (!D.cur) return none(); const t = el('table', '', '<thead><tr><th></th><th>Fighter</th><th>Played</th><th>Won</th><th>Rounds</th><th>Points</th></tr></thead>'), b = el('tbody'), top = D.cur.top;
-    D.cur.table.forEach((r, i) => { const e = el('tr', (r.id === save.me ? 'me ' : '') + (top ? top.includes(r.id) ? 'in' : '' : i < 4 ? 'in' : ''), `<td>${i + 1}</td><td><i style="background:${charOf(r.id).css}"></i>${name(r.id)}</td><td>${r.played}</td><td>${r.won}</td><td>${r.rw}-${r.rl}</td><td>${r.pts}</td>`); b.append(e); }); t.append(b);
+    D.cur.table.forEach((r, i) => { const e = el('tr', (r.id === save.me ? 'me ' : '') + (top ? top.includes(r.id) ? 'in' : '' : i < 4 && D.cur.table.some(x => x.played) ? 'in' : ''), `<td>${i + 1}</td><td><i style="background:${charOf(r.id).css}"></i>${name(r.id)}</td><td>${r.played}</td><td>${r.won}</td><td>${r.rw}-${r.rl}</td><td>${r.pts}</td>`); b.append(e); }); t.append(b);
     return [t, el('p', 'note', 'Win 2-0: 2 points. Win 2-1: 1 point. The first four go to the semifinals.')];
   }
   const line = m => { const r = el('div', 'mt-row' + (m.a === save.me || m.b === save.me ? ' me' : '')); r.append(el('span', m.win === m.a ? 'w' : '', name(m.a)), el('b', '', m.done ? m.how === 'nobody' ? 'not played' : m.score.join(' - ') : hhmm(m.at)), el('span', m.win === m.b ? 'w' : '', name(m.b))); return r; };
@@ -92,7 +92,7 @@ export function createTour(g) {
 
   /* ---------- the waiting room ---------- */
   function enter(m) { leave(); R = { id: m.id, m, foe: foe(m), code: '', base: '', rounds: '', playing: false, busy: false, tried: 0, clash: 0, said: '' }; roomShow(); g.load([m.a, m.b]); ping(); R.timer = setInterval(ping, 5000); R.clock = setInterval(roomClock, 500); }
-  function roomShow() { room.querySelector('#rt').textContent = STAGE[R.m.stage]; room.querySelector('.duel').replaceChildren(...duel(R.m.a, R.m.b)); room.querySelector('.two').replaceChildren(btn('Leave', () => { g.ok(); leave(); open('me'); })); g.show('troom'); roomClock(); }
+  function roomShow() { room.querySelector('#rt').textContent = STAGE[R.m.stage]; room.querySelector('.pair').replaceChildren(...duel(R.m.a, R.m.b)); room.querySelector('.two').replaceChildren(btn('Leave', () => { g.ok(); leave(); open('me'); })); g.show('troom'); roomClock(); }
   function roomClock() {
     if (!R || room.hidden) return; const s = R.last, t = now(), rc = room.querySelector('#rc'); let msg = R.said || (s?.foeHere ? `${name(R.foe)} is here. Connecting…` : `Waiting for ${name(R.foe)}…`), c = '';
     if (s) { if (t < s.at && !s.foeHere) { c = left(s.at - t); msg = `The match is at ${hhmm(s.at)}. It can start as soon as you are both here.`; } else if (s.dead && !s.foeHere) { c = left(s.dead - t); msg = `If ${name(R.foe)} does not arrive in time, you win 2-0.`; } }
@@ -102,13 +102,14 @@ export function createTour(g) {
     const r = R; if (!r || (r.busy && !extra.force)) return; r.busy = true; const { force, ...more } = extra; let s;
     try { s = await post('here', { match: r.id, code: r.code, rounds: r.rounds, playing: r.playing, ...more }); r.said = ''; } catch (e) { if (R === r) { r.said = e.message; r.busy = false; roomClock(); } return; }
     if (R !== r) return; r.busy = false; r.last = s; roomClock();
-    if (s.done) return over(s); if (r.playing || r.net) { if (r.ended && s.clash > r.clash) { r.clash = s.clash; g.drop(); r.net = r.playing = r.ended = false; g.toast('The two phones did not agree, so the last round is played again.'); roomShow(); } return; }
+    if (s.done) { if (r.playing && !r.ended && s.how === 'played') { r.final = s; clearInterval(r.timer); return; } return over(s); } // the last K.O. is still on screen: let it finish
+    if (r.playing || r.net) { if (s.clash > r.clash) { r.clash = s.clash; g.drop(); r.net = r.playing = r.ended = false; g.toast('The two phones did not agree, so the last round is played again.'); roomShow(); } return; }
     r.clash = s.clash; if (performance.now() - r.tried < 4000) return;
     if (s.side === 'a') { if (!more.room) { r.code = newCode(); r.rounds = ''; return ping({ room: r.code }); } if (s.code === r.code) connect(r, s); } else if (s.code) { r.code = s.code; connect(r, s); }
   }
   function connect(r, s) {
     r.tried = performance.now(); r.net = true; r.base = r.rounds = s.rounds;
-    g.fight({ host: s.side === 'a', code: r.code, foe: r.foe, rounds: s.rounds, start() { if (R === r) { r.playing = true; ping({ force: true }); } }, gone(t) { if (R !== r || r.ended) return; const was = r.playing; r.net = r.playing = false; r.tried = performance.now(); if (was) { g.toast('The connection was cut. The score is kept: wait here to go on.'); roomShow(); } else if (/version|prove|expected/.test(t)) r.said = t; ping({ force: true }); } });
+    g.fight({ host: s.side === 'a', code: r.code, foe: r.foe, rounds: s.rounds, start() { if (R === r) { r.playing = true; ping({ force: true }); } }, gone(t) { if (R !== r || r.ended) return; if (r.final) return over(r.final); const was = r.playing; r.net = r.playing = false; r.tried = performance.now(); if (was) { g.toast('The connection was cut. The score is kept: wait here to go on.'); roomShow(); } else if (/version|prove|expected/.test(t)) r.said = t; ping({ force: true }); } });
   }
   function over(s) { const r = R, won = s.win === save.me, showed = r.ended; leave(); refresh(); if (showed) return; g.drop(); open('me'); g.sound(won ? 'coin' : 'no'); g.toast(won ? s.how === 'walkover' ? `You win 2-0: ${name(r.foe)} did not show up.` : `You win ${Math.max(...s.score)}-${Math.min(...s.score)}!` : s.how === 'walkover' ? 'You lost 2-0: you were not there in time.' : 'The match is closed.'); }
   function leave() { if (!R) return; clearInterval(R.timer); clearInterval(R.clock); R = null; }
@@ -120,10 +121,10 @@ export function createTour(g) {
   if (save.key && pushState() === 'on') setTimeout(async () => { try { if (!D) await refresh(); if (D) await pushOn(D.push, true); } catch { } }, 4000); // keeps the address of this phone fresh
   refresh();
   return {
-    open, badge,
+    open, badge, get busy() { return !!R; },
     get live() { return !!R?.playing && !R.ended; },
     round(w) { if (!R?.playing || R.ended || w < 0) return; R.rounds += 'ab'[w]; ping({ force: true }); },
-    ended() { if (R) R.ended = true; }, // the result screen is up; keep telling the service until it confirms
+    ended() { if (!R) return; R.ended = true; if (R.final) over(R.final); }, // the result screen is up; keep telling the service until it confirms
     left() { if (R && !R.ended) { const was = R.playing; leave(); if (was) g.toast('Come back within 5 minutes or you lose the match.'); } },
   };
 }

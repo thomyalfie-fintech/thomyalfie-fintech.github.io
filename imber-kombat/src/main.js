@@ -10,17 +10,20 @@ import { bindInput, readInput } from './input.js';
 import { ITEMS, SLOTS, COLORS, item, ofSlot, baseLook, randomLook, cleanLook } from './items.js';
 import { COND } from './weapons.js';
 import { save, store, levelOf, needed, owns, myLook, setLook, buy, reward } from './save.js';
-import { Online, newCode, cleanCode, checkKey } from './net.js';
+import { Online, newCode, cleanCode, checkKey, openCode, tidyCode } from './net.js';
 import { Rollback } from './rollback.js';
 import { createTour } from './tourney.js';
 import * as A from './audio.js';
+import { bust } from './bust.js';
+import { playIntro, stopIntro, warm } from './intro.js';
 
 const $ = s => document.querySelector(s), app = $('#app'), el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: true, alpha: true, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1.15;
 let ratio = Math.min(devicePixelRatio, 2);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 2, .1, 80), stage = buildStage(scene, renderer), fx = new FX(scene);
+new THREE.TextureLoader().load('intro/wall.webp', t => { t.colorSpace = THREE.SRGBColorSpace; stage.wall.material.map.dispose(); stage.wall.material.map = t; stage.wall.material.needsUpdate = true; });
 let W = 2, H = 1;
 function resize() {
   const w = innerWidth, h = innerHeight, turn = h > w && !document.activeElement?.matches?.('input'); if (h > w && !turn) return; W = turn ? h : w; H = turn ? w : h;
@@ -41,16 +44,17 @@ const lookFor = (c, foe) => c.id === save.me ? myLook(c.id) : foe ? randomLook(c
 const clearInput = bindInput(app);
 
 /* ---------- screens ---------- */
-const hud = $('#hud'), side = s => ({ nm: hud.querySelector(`.side.${s} .nm`), wins: hud.querySelectorAll(`.side.${s} .wins i`), hp: hud.querySelector(`.side.${s} .hp`), now: hud.querySelector(`.side.${s} .now`), lag: hud.querySelector(`.side.${s} .lag`), mt: hud.querySelector(`.mt.${s}`), mi: hud.querySelector(`.mt.${s} i`), combo: hud.querySelector(`.combo.${s}`), l: 1, c: {} });
-const ui = [side('a'), side('b')], SCREENS = ['menu', 'select', 'closet', 'who', 'room', 'paused', 'end', 'how', 'tour', 'troom'];
+const hud = $('#hud'), side = s => ({ nm: hud.querySelector(`.side.${s} .nm`), pic: hud.querySelector(`.side.${s} .pic`), wins: hud.querySelectorAll(`.side.${s} .wins i`), hp: hud.querySelector(`.side.${s} .hp`), now: hud.querySelector(`.side.${s} .now`), lag: hud.querySelector(`.side.${s} .lag`), mt: hud.querySelector(`.mt.${s}`), mi: hud.querySelector(`.mt.${s} i`), combo: hud.querySelector(`.combo.${s}`), l: 1, c: {} });
+const ui = [side('a'), side('b')], SCREENS = ['versus', 'menu', 'select', 'closet', 'who', 'room', 'paused', 'end', 'how', 'tour', 'troom'];
 const show = id => { for (const s of SCREENS) $('#' + s).hidden = s !== id; hud.hidden = !(!id || id === 'paused' || id === 'end'); $('#pad').hidden = !!id; $('#shade').classList.toggle('on', ['who', 'room', 'paused', 'end', 'how', 'troom'].includes(id)); };
 function say(t, hold) { const e = $('#say'); e.className = ''; e.textContent = t; void e.offsetWidth; if (t) e.className = hold ? 'hold' : 'on'; }
 let toastT; function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 3400); }
 const ok = () => { A.unlock(); A.sfx('ui'); };
+const icon = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const money = n => `<span class="coin">${n}</span>`;
 
 const faces = Object.fromEntries(CHARS.map(c => [c.id, `faces/${c.id}.webp`])); // drawn beforehand, so the ten models are not needed for them
-async function selfie() { const c = charOf(save.me); await need([c.id]); if (loaded(c.id) && save.me === c.id && mode !== 'play') { portrait(c, myLook(c.id)); if (mode === 'select') drawSelect(); } }
+async function selfie() { const c = charOf(save.me); await need([c.id]); if (loaded(c.id) && save.me === c.id && mode !== 'play') { portrait(c, myLook(c.id)); if (mode === 'select') drawSelect(); else if (mode === 'menu' && !$('#menu').hidden) card(); } }
 function portrait(c, look) {
   const r = new Rig(c, look), keep = [renderer.getPixelRatio(), scene.background, stage.group.visible, stage.wall.visible], cm = new THREE.PerspectiveCamera(24, .8, .1, 20), hid = rigs.map(x => x.root.visible);
   rigs.forEach(x => x.root.visible = false); stage.group.visible = stage.wall.visible = false; scene.background = new THREE.Color(c.c1).lerp(new THREE.Color(0x120a06), .62); r.root.rotation.y = -1.15; scene.add(r.root);
@@ -58,23 +62,23 @@ function portrait(c, look) {
   renderer.setPixelRatio(1); renderer.setSize(192, 240, false); renderer.render(scene, cm); const k = document.createElement('canvas'); k.width = 144; k.height = 180; k.getContext('2d').drawImage(renderer.domElement, 0, 0, 144, 180); faces[c.id] = k.toDataURL('image/jpeg', .85);
   scene.remove(r.root); r.dispose(); scene.background = keep[1]; stage.group.visible = keep[2]; stage.wall.visible = keep[3]; rigs.forEach((x, i) => x.root.visible = hid[i]); resize();
 }
-const faceBtn = (c, fn) => { const b = el('button', 'face', `<span>${c.name}</span>`); b.style.backgroundImage = `url(${faces[c.id]})`; b.onclick = () => { ok(); fn(c); }; return b; };
+const faceBtn = (c, fn) => { const b = el('button', 'face', `<i style="background-image:url(${faces[c.id]})"></i><span>${c.name}</span>`); b.onclick = () => { ok(); fn(c); }; return b; };
 
 function lobby(on) { stage.lobby = on; scene.fog.far = on ? 400 : 46; scene.fog.near = on ? 200 : 11; }
 function dropNet() { net?.close(); net = null; rb = null; }
 function toMenu() {
-  tour?.left(); dropNet(); mode = 'menu'; say(''); training = false; me = 0; lobby(false); A.music(true, 84); $('#net').hidden = true;
+  tour?.left(); dropNet(); stopIntro(); mode = 'menu'; say(''); training = false; me = 0; lobby(false); A.music(true, 84); $('#net').hidden = true;
   if (!save.me) return pickMe(); const c = charOf(save.me), o = CHARS.filter(x => x.id !== c.id)[Math.random() * 9 | 0]; setRig(0, c, myLook(c.id)); setRig(1, o, lookFor(o)); S = create(...chars); S.f[0].x = -560; S.f[1].x = 640; show('menu'); card();
 }
-function card() { const c = charOf(save.me), l = levelOf(save.xp), a = needed(l), b = needed(l + 1), e = $('#card'); e.style.setProperty('--c', c.css); e.style.setProperty('--v', (save.xp - a) / (b - a) * 100 + '%'); e.innerHTML = `<b>${c.name}</b><span><span>Level ${l}</span>${money(save.coins)}</span><i></i><span><span>${save.wins} won</span><span>${save.losses} lost</span></span>`; $('#swap').hidden = !!save.key; }
-function pickMe() { mode = 'menu'; if (!S) { setRig(0, CHARS[3], baseLook(CHARS[3])); setRig(1, CHARS[0], baseLook(CHARS[0])); S = create(...chars); S.f[0].x = -560; S.f[1].x = 640; } $('#whogrid').replaceChildren(...CHARS.map(c => faceBtn(c, c => { save.me = c.id; save.key = null; store(); selfie(); toMenu(); pending(); }))); show('who'); }
+function card() { const c = charOf(save.me), l = levelOf(save.xp), a = needed(l), b = needed(l + 1), e = $('#card'); e.style.setProperty('--c', c.css); e.style.setProperty('--v', (save.xp - a) / (b - a) * 100 + '%'); e.innerHTML = `<div class="pic" style="background-image:url(${faces[c.id]})"></div><div><b>${c.name}</b><span><span>Level ${l}</span>${money(save.coins)}</span><i></i><span><span>${save.wins} won</span><span>${save.losses} lost</span></span></div>`; }
+function pickMe() { mode = 'menu'; if (!S) { setRig(0, CHARS[3], baseLook(CHARS[3])); setRig(1, CHARS[0], baseLook(CHARS[0])); S = create(...chars); S.f[0].x = -560; S.f[1].x = 640; } $('#whogrid').replaceChildren(...CHARS.map(c => faceBtn(c, c => { save.me = c.id; save.key = null; store(); selfie(); toMenu(); pending(); }))); $('#whogrid').hidden = true; $('#nocode').hidden = false; show('who'); }
 
 /* character select, laid out like the reference: two big fighters, names, portraits */
 let pick = [0, 1], cur = 0;
 function toSelect() { mode = 'select'; lobby(true); pick = [CHARS.findIndex(c => c.id === save.me), 0]; while (pick[1] === pick[0]) pick[1] = Math.random() * 10 | 0; cur = 0; S = create(CHARS[0], CHARS[1]); for (const i of [0, 1]) setRig(i, CHARS[pick[i]], lookFor(CHARS[pick[i]], i)); show('select'); drawSelect(); cam.x = cam.lx = 0; cam.z = 5.4; cam.y = cam.ly = .8; }
 function drawSelect() {
   $('#grid').replaceChildren(...CHARS.map((c, n) => { const b = faceBtn(c, () => { pick[cur] = n; setRig(cur, c, lookFor(c, cur)); fx.burst(cur ? 1.9 : -1.9, 1.1, cur ? -1 : 1, 2, c.glow); cur = 1 - cur; drawSelect(); }); if (pick[0] === n) b.classList.add('a'); if (pick[1] === n) b.classList.add('b'); b.setAttribute('aria-label', `${c.name}, ${SPECIAL[c.special]}`); return b; }));
-  [['#vsa', 0], ['#vsb', 1]].forEach(([q, i]) => { const b = $(q); b.textContent = CHARS[pick[i]].name; b.style.setProperty('--c', '#fff3d6'); b.classList.toggle('on', cur === i); b.onclick = () => { cur = i; ok(); drawSelect(); }; });
+  [['#vsa', 0], ['#vsb', 1]].forEach(([q, i]) => { const b = $(q); const c = CHARS[pick[i]]; warm(c.id, i); b.innerHTML = `<b>${c.name}</b><small>${c.supName}</small><span class="stats">${[['Strength', c.str], ['Agility', c.agi], ['Brains', c.int], ['Stamina', c.res]].map(([n, v]) => `<span>${n}</span><i style="--v:${v * 10}%" role="img" aria-label="${v} of 10"></i>`).join('')}</span>`; b.setAttribute('aria-pressed', cur === i); b.classList.toggle('on', cur === i); b.onclick = () => { cur = i; ok(); drawSelect(); }; });
   $('#level').replaceChildren(...['Easy', 'Normal', 'Hard'].map((n, i) => { const b = el('button', save.level === i ? 'on' : '', n); b.setAttribute('aria-pressed', save.level === i); b.onclick = () => { save.level = i; store(); ok(); drawSelect(); }; return b; }));
 }
 
@@ -87,7 +91,7 @@ function drawCloset() {
   $('#tabs').replaceChildren(...SLOTS.filter(s => (s.id !== 'beard' || !charOf(save.me).plain) && (!shop || !/^c\d/.test(s.id))).sort((a, b) => shop ? (b.id === 'weapon') - (a.id === 'weapon') : 0).map(s => { const b = el('button', s.id === tab ? 'on' : '', s.name); b.onclick = () => { ok(); tab = s.id; trying = null; wear(tab, myLook(save.me)[tab]); drawCloset(); $('#items').scrollTop = 0; }; return b; }));
   const list = $('#items'), top = list.scrollTop;
   if (color) list.replaceChildren(...COLORS.map(k => { const b = el('button', 'sw' + (l[tab] === k ? ' on' : '')); b.style.background = '#' + k.toString(16).padStart(6, '0'); b.setAttribute('aria-label', 'Colour ' + k.toString(16)); b.onclick = () => { ok(); setLook(save.me, { ...l, [tab]: k }); wear(tab, k); drawCloset(); }; return b; }));
-  else { const it = ofSlot(tab, charOf(save.me)).filter(i => shop ? !owns(i) : owns(i)); list.replaceChildren(...it.map(i => { const lock = lv < i.lvl, on = shop ? trying === i.id : l[tab] === i.id, b = el('button', (on ? 'on' : '') + (lock ? ' lock' : ''), `${i.name}<small>${shop ? (lock ? 'Level ' + i.lvl : money(i.price)) : on ? 'Wearing' : ''}</small>`); b.onclick = () => { ok(); trying = i.id; if (!shop) setLook(save.me, { ...l, [tab]: i.id }); wear(tab, i.id); drawCloset(); }; return b; })); if (!it.length) list.append(el('p', '', 'You already own everything here.')); }
+  else { const it = ofSlot(tab, charOf(save.me)).filter(i => shop ? !owns(i) : owns(i)); list.replaceChildren(...it.map(i => { const lock = lv < i.lvl, on = shop ? trying === i.id : l[tab] === i.id, b = el('button', (on ? 'on' : '') + (lock ? ' lock' : ''), `${i.name}<small>${shop ? (lock ? icon('lock') + 'Level ' + i.lvl : money(i.price)) : on ? icon('check') + 'Wearing' : ''}</small>`); b.onclick = () => { ok(); trying = i.id; if (!shop) setLook(save.me, { ...l, [tab]: i.id }); wear(tab, i.id); drawCloset(); }; return b; })); if (!it.length) list.append(el('p', '', 'You already own everything here.')); }
   list.scrollTop = top; const D = $('#detail'); D.replaceChildren(); const id = shop ? trying : l[tab], it = !color && id && item(tab, id);
   if (it?.slot === 'weapon') D.append(el('div', 'spec', ['Strength', 'Speed', 'Reach', 'Durability'].map((n, k) => `<span>${n}</span><i style="--v:${it.bars[k] * 10}%"></i>`).join('') + `<p>${it.trait}. ${it.dur} hits per round.</p><p><b>Strong against:</b> ${COND[it.good].toLowerCase()}</p><p class="bad"><b>Weak against:</b> ${COND[it.bad].toLowerCase()}. ${it.weak}.</p>`));
   if (shop && it) { const b = el('button', 'go'), lock = lv < it.lvl, poor = save.coins < it.price; b.disabled = lock || poor; b.textContent = lock ? `Reach level ${it.lvl} to unlock` : poor ? `You need ${it.price - save.coins} more coins` : `Buy for ${it.price}`; b.onclick = () => { if (!buy(it)) return; A.sfx('coin'); setLook(save.me, { ...myLook(save.me), [tab]: it.id }); trying = null; toast(`${it.name} is yours, and you are wearing it.`); fx.burst(-1.2, 1.3, 1, 3); fx.burst(-1.2, 1.3, -1, 3); drawCloset(); }; D.append(b); }
@@ -96,17 +100,24 @@ function drawCloset() {
 
 /* ---------- a fight ---------- */
 function begin(a, b, la, lb, opt = {}) {
-  A.unlock(); lobby(false); training = !!opt.training; S = null; setRig(0, a, la, true); setRig(1, b, lb, true); S = create(...chars, { training });
-  chars.forEach((c, i) => { ui[i].nm.textContent = c.name + (net && i === me ? ' (you)' : ''); ui[i].nm.style.color = c.css; ui[i].l = 1; ui[i].c = {}; }); $('#clock').style.visibility = training ? 'hidden' : ''; $('#pause small').textContent = net ? 'leave' : 'pause';
-  mode = 'play'; acc = 0; lastPhase = ''; waitT = 0; clearInput(); readInput(); show(''); A.music(true, 112); A.sfx('gong'); say(training ? 'Practice' : 'Round 1'); prev = S.f.map(f => ({ x: f.x, y: f.y })); cam.z = 8; last = performance.now();
+  A.unlock(); lobby(false); training = !!opt.training; S = null; setRig(0, a, la, true); setRig(1, b, lb, true); S = create(...chars, { training }); for (const w of opt.rounds || '') { S.f[w === 'a' ? 0 : 1].wins++; S.round++; }
+  chars.forEach((c, i) => { ui[i].nm.textContent = c.name + (net && i === me ? ' (you)' : ''); ui[i].pic.style.backgroundImage = `url(${faces[c.id]})`; ui[i].l = 1; ui[i].c = {}; }); $('#clock').style.visibility = training ? 'hidden' : ''; $('#pause small').textContent = net ? 'leave' : 'pause';
+  acc = 0; lastPhase = ''; waitT = 0; say(''); $('#net').hidden = true; prev = S.f.map(f => ({ x: f.x, y: f.y })); cam.z = 8; A.music(true, 112);
+  // the match clock does not move during the intro; online, whoever finishes first waits for the other
+  const go = () => { mode = 'play'; clearInput(); readInput(); show(''); A.sfx('gong'); say(training ? 'Practice' : S.round > 2 ? 'Final round' : 'Round ' + S.round); last = performance.now(); };
+  if (training || opt.intro === false) return go();
+  mode = 'versus'; show('versus'); playIntro($('#versus'), chars.map((c, i) => ({ c, tag: c.supName, pics: dressed(c, looks[i]) && loaded(c.id) ? bust(renderer, scene.environment, c, looks[i], i) : null })), { skip: !net, ready: need(chars.map(c => c.id)), sfx: A.sfx, done: go });
 }
+// wearing something on the head or torso that the ready-made pictures do not show
+const dressed = (c, l) => { const b = baseLook(c); return ['hair', 'beard', 'hat', 'face', 'top', 'back'].some(k => l[k] !== b[k]); };
 function startCpu() { level = save.level; me = 0; ai = createAI(level); begin(CHARS[pick[0]], CHARS[pick[1]], looks[0], looks[1]); }
 async function startTrain() { const c = charOf(save.me), o = CHARS.filter(x => x.id !== c.id)[Math.random() * 9 | 0]; toast('Getting ready…'); await need([c.id, o.id]); if (mode !== 'menu' || net) return; me = 0; ai = () => 0; begin(c, o, myLook(c.id), baseLook(o), { training: true }); }
-function pause() { if (mode !== 'play') return; if (!net) mode = 'paused'; A.music(false); clearInput(); show('paused'); $('#paused .big').textContent = net ? 'The fight goes on!' : 'Paused'; $('#mute').textContent = A.isMuted() ? 'Sound on' : 'Mute'; }
+function pause() { if (mode !== 'play') return; if (!net) mode = 'paused'; A.music(false); clearInput(); show('paused'); $('#paused .big').textContent = net ? 'The fight goes on!' : 'Paused'; drawMute(); }
+const drawMute = () => { $('#mute').innerHTML = A.isMuted() ? icon('volume-2') + 'Sound on' : icon('volume-x') + 'Mute'; };
 function resume() { mode = 'play'; A.music(true, 112); readInput(); show(''); last = performance.now(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && !net) pause(); });
 function finish(w) {
-  mode = 'end'; clearInput(); say(''); A.music(true, 84); const won = w === me, r = reward(won, !!net, level, S.perfect && won); $('#endmsg').textContent = won ? 'You win!' : `${chars[1 - me].name} wins`;
+  mode = 'end'; clearInput(); say(''); $('#end').classList.toggle('lost', w !== me); A.music(true, 84); const won = w === me, r = reward(won, !!net, level, S.perfect && won); $('#endmsg').textContent = won ? 'You win!' : `${chars[1 - me].name} wins`;
   $('#prize').innerHTML = `<b class="coin">+${r.coins} coins</b> &nbsp; +${r.xp} XP` + (r.up ? `<br>Level ${r.level}!` + (r.gifts.length ? ` Unlocked: <b>${r.gifts.map(g => g.name).join(', ')}</b>.` : '') + ' New items in the market.' : ''); if (r.up) setTimeout(() => A.sfx('coin'), 400);
   $('#again').disabled = false; $('#again').textContent = tour?.live ? 'See the table' : 'Rematch'; if (tour?.live) tour.ended(); show('end');
 }
@@ -115,15 +126,15 @@ let tour = null;
 function leagueFight({ host, code, foe, rounds, start, gone }) {
   dropNet(); net = new Online({ host, code, id: save.me, key: save.key, look: myLook(save.me), expect: foe, on: {
     status() {}, again() {}, data: m => { if (rb && m.g === net?.round) rb.recv(m); },
-    start: (r, s) => { const c = charOf(save.me), o = charOf(r.id), mine = myLook(c.id), theirs = cleanLook(o, r.look); me = s; begin(...(s ? [o, c, theirs, mine] : [c, o, mine, theirs])); for (const w of rounds) S.f[w === 'a' ? 0 : 1].wins++; S.round = rounds.length + 1; if (rounds) say('Round ' + S.round); rb = new Rollback(S, me, m => net?.send(m)); start(); },
-    gone: t => { net = null; rb = null; if (mode === 'play') toIdle(); gone(t); },
+    start: (r, s) => { const c = charOf(save.me), o = charOf(r.id), mine = myLook(c.id), theirs = cleanLook(o, r.look); me = s; begin(...(s ? [o, c, theirs, mine] : [c, o, mine, theirs]), { rounds, intro: !rounds }); rb = new Rollback(S, me, m => net?.send(m)); start(); },
+    gone: t => { net = null; rb = null; if (mode === 'play' || mode === 'versus') toIdle(); gone(t); },
   } });
 }
-function toIdle() { mode = 'menu'; say(''); $('#net').hidden = true; A.music(true, 84); clearInput(); const c = charOf(save.me); me = 0; setRig(0, c, myLook(c.id)); setRig(1, chars[1].id === c.id ? chars[0] : charOf(chars[1].id), looks[1]); S = create(...chars); S.f[0].x = -560; S.f[1].x = 640; }
+function toIdle() { stopIntro(); mode = 'menu'; say(''); $('#net').hidden = true; A.music(true, 84); clearInput(); const c = charOf(save.me); me = 0; setRig(0, c, myLook(c.id)); setRig(1, chars[1].id === c.id ? chars[0] : charOf(chars[1].id), looks[1]); S = create(...chars); S.f[0].x = -560; S.f[1].x = 640; }
 function startTour() {
-  tour = createTour({ app, face: id => faces[id], ok, toast, show: id => { if (mode !== 'menu') { dropNet(); toIdle(); } show(id); }, menu: toMenu, load: need, fight: leagueFight, drop: () => { dropNet(); if (mode !== 'menu') toIdle(); }, inFight: () => mode === 'play' || mode === 'paused', sound: n => A.sfx(n),
+  tour = createTour({ app, face: id => faces[id], ok, toast, show: id => { if (mode !== 'menu') { dropNet(); toIdle(); } show(id); }, menu: toMenu, load: need, fight: leagueFight, drop: () => { dropNet(); if (mode !== 'menu') toIdle(); }, inFight: () => mode === 'play' || mode === 'paused' || mode === 'versus', sound: n => A.sfx(n),
     needKey: () => { joinLater = 'tour'; room('key', 'To play the tournament, show that this fighter is yours.'); } });
-  $('#tourney').onclick = () => { ok(); tour.open('me'); }; navigator.serviceWorker?.addEventListener('message', e => { if (e.data === 'tour' && mode !== 'play') tour.open('me'); });
+  $('#tourney').onclick = () => { ok(); tour.open('me'); }; navigator.serviceWorker?.addEventListener('message', e => { if (e.data === 'tour' && ['menu', 'end', 'select', 'closet'].includes(mode) && !tour.busy) tour.open('me'); });
 }
 /* ---------- online ---------- */
 const link = code => location.href.split('#')[0].split('?')[0] + '#m=' + code; let joinLater = null;
@@ -133,7 +144,7 @@ function room(state, msg = '', code = '') {
   if (state === 'ready') { const u = link(code); $('#wa').href = 'https://wa.me/?text=' + encodeURIComponent(`${charOf(save.me).name} challenges you to a fight in Imber Kombat! Tap to accept: ${u}`); $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(u); toast('Link copied. Send it to your friend.'); } catch { toast(u); } }; }
 }
 function goOnline(join) {
-  if (!save.key) { joinLater = join || null; room('key', 'To play online you need your personal link: it proves that this fighter is yours. Open the one Thomas sent you, or paste it here.'); return; }
+  if (!save.key) { joinLater = join || null; room('key', 'Type your three words to enter as your fighter. Thomas has them.'); return; }
   dropNet(); const code = join || newCode(); room('wait', join ? 'Looking for the match…' : 'Creating the match…');
   net = new Online({ host: !join, code, id: save.me, key: save.key, look: myLook(save.me), on: {
     status: t => t === 'ready' ? room('ready', 'Send the link and wait here. The fight starts when your friend opens it.', code) : room('wait', t),
@@ -143,7 +154,7 @@ function goOnline(join) {
     gone: t => { net = null; rb = null; if (mode === 'end') { toast(t); $('#again').disabled = true; $('#again').textContent = 'Rival gone'; } else room('over', t); },
   } });
 }
-async function useKey(text) { const m = /me=([a-z]+)\.([\w-]+)/.exec(text || ''); if (!m) return false; if (!await checkKey(m[1], m[2])) return false; save.me = m[1]; save.key = m[2]; store(); selfie(); return true; }
+async function useKey(text) { let m = /me=([a-z]+)\.([\w-]+)/.exec(text || ''); if (!m) { const o = await openCode(text); if (!o) return false; m = [0, o.id, o.d]; } if (!await checkKey(m[1], m[2])) return false; save.me = m[1]; save.key = m[2]; store(); selfie(); return true; }
 function pending() { if (!joinLater || !save.key) return false; const c = joinLater; joinLater = null; c === 'tour' ? tour.open('me') : goOnline(c); return true; }
 async function readHash() {
   const h = location.hash; if (!h) return; history.replaceState(null, '', location.pathname + location.search); if (h === '#t') return tour.open('me');
@@ -158,9 +169,18 @@ on('#online', () => goOnline()); on('#fight', toSelect); on('#train', startTrain
 on('#pause', pause); on('#resume', resume); on('#quit', toMenu); on('#endmenu', toMenu); on('#endmarket', () => { dropNet(); toCloset(true); }); on('#leave', toMenu);
 on('#again', () => { if ($('#again').textContent === 'See the table') tour.open('table'); else if (net) { net.again(myLook(save.me)); if (mode === 'end') { $('#again').disabled = true; $('#again').textContent = `Waiting for ${chars[1 - me].name}…`; } } else begin(CHARS.find(c => c.id === chars[0].id), CHARS.find(c => c.id === chars[1].id), looks[0], looks[1]); });
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { ok(); if (mode === 'closet') selfie(); toMenu(); });
-$('#mute').onclick = e => { e.target.textContent = A.toggleMute() ? 'Sound on' : 'Mute'; };
+$('#mute').onclick = () => { A.toggleMute(); drawMute(); };
 $('#joinf').onsubmit = e => { e.preventDefault(); const c = cleanCode($('#joinc').value); $('#joinc').blur(); if (c.length === 6) goOnline(c); else toast('The code has 6 letters and numbers.'); };
-$('#keyf').onsubmit = async e => { e.preventDefault(); $('#keyc').blur(); if (await useKey($('#keyc').value)) { $('#keyc').value = ''; toast(`Welcome, ${charOf(save.me).name}.`); if (!pending()) goOnline(); } else { A.sfx('no'); toast('That is not a valid personal link.'); } };
+// the code is asked for on the first screen and, if it is still missing, when someone goes online
+for (const [f, q, next] of [['#codef', '#codec', () => { toMenu(); pending(); }], ['#keyf', '#keyc', () => { if (!pending()) goOnline(); }]]) {
+  const i = $(q), b = $(f + ' button');
+  $(f).onsubmit = async e => {
+    e.preventDefault(); if (b.disabled) return; A.unlock(); i.blur(); b.disabled = true; b.textContent = 'Checking…'; let good = false; try { good = await useKey(i.value); } catch (e) { console.warn(e); } b.disabled = false; b.textContent = 'Enter';
+    if (!good) { A.sfx('no'); toast(/me=/.test(i.value) || tidyCode(i.value).length > 11 ? 'That code is not right. Check the three words.' : 'Your code is three words.'); return; }
+    i.value = ''; A.sfx('coin'); toast(`Welcome, ${charOf(save.me).name}!`); next();
+  };
+}
+on('#nocode', () => { $('#nocode').hidden = true; $('#whogrid').hidden = false; });
 document.querySelectorAll('input').forEach(i => i.addEventListener('blur', () => setTimeout(resize, 200)));
 
 /* ---------- what each event looks and sounds like ---------- */
@@ -219,7 +239,7 @@ function drawCam(dt, time) {
   else if (mode === 'select') { tx = lx = 0; ty = .82; ly = .72; tz = 4.5; k = 5; } else if (mode === 'closet') { const hd = ['hair', 'beard', 'hat', 'face'].includes(tab), ft = tab === 'shoes'; tx = lx = hd ? -.42 : ft ? -.5 : .28; ty = ly = hd ? 1.62 : ft ? .35 : .98; tz = hd ? 2.2 : ft ? 2.5 : 4.2; if (hd || ft) { const w = 2 * tz * Math.tan(camera.fov * Math.PI / 360) * camera.aspect; tx = lx = -1.2 + w * .29; } k = 6; }
   else if (cam.cine > 0) { cam.cine -= dt; const f = S.f[cam.who]; tx = xs[cam.who] + f.face * 1.35; ty = 1.0; tz = 3.0; lx = xs[cam.who] + f.face * .1; ly = 1.28; k = 13; }
   else if (S.f.some(f => f.st === 'sa')) { const i = S.f[0].st === 'sa' ? 0 : 1; const up = chars[i].sup === 'sky' ? Math.max(0, rigs[i].lift || 0) : 0; if (S.f[i].t < 90) { tx = mid - S.f[i].face * .9; ty = 1.0 + up * .5; tz = 4.0 + up * 1.15; ly = 1.12 + top * .2 + up * .52; if (up) k = 20; } }
-  else if ((S.phase === 'ko' || S.phase === 'end') && S.winner >= 0) { const q = S.phase === 'end' || S.pt > 65 ? S.winner : 1 - S.winner; tx = xs[q] + .4; tz = 4.1; ty = 1.15; lx = xs[q]; ly = S.pt > 65 || S.phase === 'end' ? 1.1 : .9; k = 3.5; }
+  else if ((S.phase === 'ko' || S.phase === 'end') && S.winner >= 0) { const q = S.phase === 'end' || S.pt > 65 ? S.winner : 1 - S.winner; tx = xs[q] + .4; tz = 4.1; ty = 1.15; lx = xs[q]; if (mode === 'end') tx = lx = xs[q] + .24 * 2 * tz * Math.tan(camera.fov * Math.PI / 360) * camera.aspect; ly = S.pt > 65 || S.phase === 'end' ? 1.1 : .9; k = 3.5; }
   const q = 1 - Math.exp(-k * dt); cam.x += (tx - cam.x) * q; cam.y += (ty - cam.y) * q; cam.z += (tz - cam.z) * q; cam.lx += (lx - cam.lx) * q; cam.ly += (ly - cam.ly) * q;
   cam.shake = Math.max(0, cam.shake - dt * 2.4); const s = cam.shake ** 2 * .22, n = p => Math.sin(time * 71 + p) * .6 + Math.sin(time * 113 + p * 3) * .4;
   camera.position.set(cam.x + n(1) * s, cam.y + n(5) * s, cam.z); camera.lookAt(cam.lx + n(1) * s, cam.ly + n(5) * s, 0); camera.rotation.z += n(9) * s * .1;
@@ -266,5 +286,5 @@ function frame(now) {
 $('#gl').addEventListener('webglcontextlost', () => { const t = +sessionStorage.lost || 0; sessionStorage.lost = Date.now(); if (Date.now() - t > 20000) location.reload(); });
 // a new version arrived while the game was open: use it at once, unless someone is playing
 if ('serviceWorker' in navigator && !debug) { const had = navigator.serviceWorker.controller; let due = false; navigator.serviceWorker.addEventListener('controllerchange', () => { due = !!had; }); setInterval(() => { if (due && mode === 'menu' && !net && !joinLater) { due = false; location.reload(); } }, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {}); }); }
-if (debug) window.IK = { get S() { return S; }, get rigs() { return rigs; }, get mode() { return mode; }, get rb() { return rb; }, get net() { return net; }, IN, save, store, fx, cam, frame, tick, toMenu, toSelect, toCloset, startTrain, startCpu, setRig, need, portrait, faces, renderer, CHARS, ITEMS, baseLook, randomLook, begin, setTab(t) { tab = t; drawCloset(); }, setAI(f) { ai = f; }, force(f) { forced = f; }, stop() { renderer.setAnimationLoop(null); } };
+if (debug) window.IK = { skipIntro() { $('#versus').onpointerdown?.(); }, get S() { return S; }, get rigs() { return rigs; }, get mode() { return mode; }, get rb() { return rb; }, get net() { return net; }, get tour() { return tour; }, IN, save, store, fx, cam, frame, tick, toMenu, toSelect, toCloset, startTrain, startCpu, setRig, need, portrait, faces, renderer, CHARS, ITEMS, baseLook, randomLook, begin, setTab(t) { tab = t; drawCloset(); }, setAI(f) { ai = f; }, force(f) { forced = f; }, stop() { renderer.setAnimationLoop(null); } };
 need([save.me || 'roy']).then(() => { startTour(); if (save.me) selfie(); toMenu(); renderer.setAnimationLoop(frame); readHash(); requestAnimationFrame(() => { $('#load').classList.add('off'); if (debug) window.IK.ready = true; }); });

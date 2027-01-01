@@ -1,19 +1,19 @@
-/* Tournament screens. Uses the colours and fonts of style.css. */
-#tourney{width:100%;min-height:44px;margin-top:8px;background:var(--panel);border:1.5px solid var(--line);font-size:17px}
-#tourney small{display:block;font-size:13px;color:var(--rain);margin-top:2px}#tourney.hot{border-color:var(--ember);box-shadow:inset 0 0 0 1.5px var(--ember)}#tourney.hot small{color:var(--hp)}
-#tour{position:absolute;inset:0;background:#08151df2;padding:calc(10px + var(--st)) calc(14px + var(--sr)) 0 calc(14px + var(--sl));display:flex;flex-direction:column;gap:10px}
-#ttabs{margin-left:82px;flex:none}#ttabs button{font-size:16px}
-#tbody{flex:1;min-height:0;overflow:auto;touch-action:pan-y;padding-bottom:calc(16px + var(--sb));width:min(100%,660px);margin:0 auto}
-#tbody p{line-height:1.35;margin-bottom:8px}#tbody .note{color:var(--dim)}#tbody .champ{font:400 30px/1.1 Titulo,serif;color:var(--hp);text-align:center;margin:8px 0}
-.duel{display:flex;gap:10px;justify-content:center;margin-bottom:8px}
-.duo{position:relative;width:118px;height:118px;background:#1b1009 center 18%/cover;border-bottom:4px solid var(--c)}.duo span{position:absolute;left:0;right:0;bottom:0;background:#050d13cc;text-align:center;font:400 20px/26px Titulo,serif}
-#tbody .time{text-align:center;font-size:18px}#tbody .time b{color:var(--rain);font-variant-numeric:tabular-nums}#tbody .asked{text-align:center;font-size:17px}#tbody .asked b{color:var(--hp)}
-.yes{background:var(--ember)!important;color:#1d0a02}.danger{background:#a32b17!important;border-color:#ffb3a3!important}
-.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px;margin-bottom:8px}.chips button{min-height:44px;background:#10232d;border:1.5px solid #2f4d5a}.chips .on{background:var(--text);color:var(--ink)}
-.bell{margin-top:14px;padding:10px 12px;background:#10232d}.bell p:last-child{margin:0!important}.bell button{width:100%;min-height:44px;border:1.5px solid var(--rain);color:var(--rain)}#tour .end{margin-top:18px}
-#tour table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-bottom:8px}#tour th{font-size:13px;color:var(--dim);text-align:center;padding:0 4px 4px}#tour td{text-align:center;height:29px;border-top:1px solid #1d3640}#tour th:nth-child(2),#tour td:nth-child(2){text-align:left}#tour td:last-child{font-size:18px;color:var(--hp)}
-#tour td i{display:inline-block;width:10px;height:10px;margin-right:8px}#tour tr.in td:first-child{background:var(--ember);color:#1d0a02}#tour tr.me{background:#1d3b48}
-.day{margin-bottom:12px}#tour h2{color:var(--dim)}.day.today h2{color:var(--hp)}
-.mt-row{display:grid;grid-template-columns:1fr 96px 1fr;align-items:center;min-height:32px;background:#10232d;margin-bottom:3px}.mt-row b{text-align:center;color:var(--dim);font-variant-numeric:tabular-nums}.mt-row span{padding:0 10px}.mt-row span:first-child{text-align:right}.mt-row .w{color:var(--hp)}.mt-row.me{background:#1d3b48}
+/* Tournament screens. Uses the colours, fonts and plates of style.css. */
+#tourney{min-height:48px;text-align:left}#tourney small{display:block;font-size:12.5px;color:var(--rain);margin-top:1px}#tourney small:empty{display:none}
+#tourney.hot::before{box-shadow:inset 0 0 0 2px var(--gold)}#tourney.hot small{color:var(--gold2)}
+#tour{position:absolute;inset:0;background:linear-gradient(#0a1122f7,#04060df7);padding:calc(10px + var(--st)) calc(20px + var(--sr)) 0 calc(16px + var(--sl));display:flex;flex-direction:column;gap:12px}
+#ttabs{margin-left:100px;flex:none;gap:8px}#ttabs button{min-height:44px;font-size:16px}
+#tbody{flex:1;min-height:0;overflow:auto;touch-action:pan-y;padding:0 10px calc(18px + var(--sb));width:min(100%,680px);margin:0 auto}
+#tbody p{line-height:1.35;margin-bottom:8px}#tbody .note{color:var(--dim)}#tbody .champ{font:400 38px/1.05 Titulo,sans-serif;color:var(--gold);text-align:center;margin:6px 0 10px;text-transform:uppercase}
+.pair{display:flex;gap:14px;justify-content:center;margin-bottom:8px}
+.duo{position:relative;width:128px;height:112px;background:#111 50% 0/104%;box-shadow:inset 0 -4px 0 var(--p1)}.duo+.duo{box-shadow:inset 0 -4px 0 var(--p2);}.duo span{position:absolute;left:0;right:0;bottom:4px;background:#04060dcc;text-align:center;font:400 22px/25px Titulo,sans-serif}
+#tbody .time{text-align:center;font-size:18px}#tbody .time b{color:var(--rain);font-variant-numeric:tabular-nums}#tbody .asked{text-align:center;font-size:17px}#tbody .asked b{color:var(--gold)}
+.two .yes{color:#2a1600}.two .yes::before{background:linear-gradient(#ffeaa6,var(--gold) 50%,#f6b62e);box-shadow:none}.two .danger::before{background:#a32b17;box-shadow:inset 0 0 0 1.5px #ffb3a3}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-bottom:8px}.chips button{min-height:44px;background:var(--panel2);box-shadow:inset 0 0 0 1.5px var(--line)}.chips .on{background:var(--text);color:var(--ink)}
+.bell{margin-top:16px;padding:12px 14px;background:var(--panel2)}.bell p:last-child{margin:0!important}.bell button{width:100%;min-height:44px;box-shadow:inset 0 0 0 1.5px var(--rain);color:var(--rain)}#tour .end{margin-top:20px}#tbody .two,#tbody .go{max-width:420px;margin-left:auto;margin-right:auto}
+#tour table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-bottom:8px}#tour th{font-size:13px;color:var(--dim);text-align:center;padding:0 4px 4px}#tour td{text-align:center;height:30px;border-top:1px solid #24304c}#tour th:nth-child(2),#tour td:nth-child(2){text-align:left;padding-left:10px}#tour td:last-child{font:400 22px/1 Titulo,sans-serif;color:var(--gold)}
+#tour td i{display:inline-block;width:10px;height:10px;margin-right:8px}#tour td:first-child{width:34px}#tour tr.in td:first-child{background:var(--gold);color:#2a1600}#tour tr.me{background:#24406e}
+.day{margin-bottom:12px}#tour h2{font-size:14px;color:var(--dim);margin:8px 0 5px}.day.today h2{color:var(--gold)}
+.mt-row{display:grid;grid-template-columns:1fr 96px 1fr;align-items:center;min-height:32px;background:#121b2f;margin-bottom:3px}.mt-row b{text-align:center;color:var(--dim);font-variant-numeric:tabular-nums}.mt-row span{padding:0 10px}.mt-row span:first-child{text-align:right}.mt-row .w{color:var(--gold)}.mt-row.me{background:#24406e}
 .bracket{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center;margin-bottom:8px}.bracket .mt-row{min-height:44px;grid-template-columns:1fr 78px 1fr}.tbd{opacity:.6}
-#troom p{text-align:center;line-height:1.3;min-height:2.6em}#rc{font:400 42px/1 Titulo,serif;text-align:center;color:var(--rain);font-variant-numeric:tabular-nums;margin:4px 0 8px}#rc:empty{display:none}
+#troom p{text-align:center;line-height:1.3;min-height:2.6em}#rc{font:400 46px/1 Titulo,sans-serif;text-align:center;color:var(--rain);font-variant-numeric:tabular-nums;margin:2px 0 6px}#rc:empty{display:none}
