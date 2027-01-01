@@ -141,7 +141,7 @@ export class Rig {
     if (M) { const bare = []; this.root.traverse(o => o.isMesh && o.material === skin && bare.push(o)); bare.forEach(o => { o.removeFromParent(); o.geometry.dispose(); }); }
     if (M && worn.top === 'armor') for (const a of [h.L, h.R]) a.j.add(at(cap(.115, gold, PI * .52, 1.05, .9, 1.1), 0, .005, 0));
     if (M && worn.top === 'hoodie') h.sy.add(at(mesh(new THREE.TorusGeometry(.105, .04, 8, 18), A), -.035, D.arm + .06, 0, PI / 2, -.35, 0));
-    bake(this.root); if (M) { this.body = new Body(M, worn, cover); this.flip.add(this.body.o); mats.push(...this.body.mats); }
+    bake(this.root); if (M) { this.body = new Body(M, worn, cover, c.specs && !['none', 'clown'].includes(L.face)); this.flip.add(this.body.o); mats.push(...this.body.mats); }
     /* ---- weapon ---- */
     this.wrist = node(h.R.e, 0, -FA - .045 * H, 0); this.weapon = null; if (L.weapon) { this.weapon = buildWeapon(L.weapon); bake(this.weapon); this.wrist.add(this.weapon); }
     this.mats = mats; this.probe = [[h.A.toe, 0], [h.A.heel, 0], [h.B.toe, 0], [h.B.heel, 0], [h.hy, .06], [h.pz, .15 * K], [h.sy, .15 * K], [h.L.tip, .06], [h.R.tip, .06], [h.A.k, .07], [h.B.k, .07], [h.L.e, .05], [h.R.e, .05]];

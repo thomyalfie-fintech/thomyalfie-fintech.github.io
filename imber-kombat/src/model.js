@@ -5,7 +5,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 // A friend's own 3D model, driven by the same joints as the placeholder fighters.
 // The rig keeps the maths (poses, springs, contact); here its rotations are copied onto the model's skeleton.
 const Q = THREE.Quaternion, V = THREE.Vector3, DOWN = new V(0, -1, 0), YAW = new Q().setFromAxisAngle(new V(0, 1, 0), Math.PI / 2);
-const MODELS = {};
+const MODELS = {}, LONG = { yair: .62 }; // LONG: market shorts reach this far down the thigh, to cover longer shorts underneath
 export function hasModel(c) {
   const m = MODELS[c.id], k = c.height / (c.mh || c.height); if (!m || k === 1) return m;
   return { ...m, k, dim: Object.fromEntries(Object.entries(m.dim).map(([n, v]) => [n, v * k])), head: { s: m.head.s.map(v => v * k), p: m.head.p.map(v => v * k) } };
@@ -19,7 +19,7 @@ export async function loadModels(ids) {
     // limbs: the T-pose is folded so that arms and legs hang straight down, which is the rig's zero pose
     for (const s of ['Left', 'Right']) for (const [n, to] of [['Arm', 'ForeArm'], ['ForeArm', 'Hand'], ['UpLeg', 'Leg'], ['Leg', 'Foot']]) { const d = pos[s + to].clone().sub(pos[s + n]).normalize().applyQuaternion(YAW); rest[s + n] = new Q().setFromUnitVectors(d, DOWN).multiply(rest[s + n]); }
     const P = pos;
-    const cloth = measure(scene, pos), k = cloth.skull, H = P.Head;
+    const cloth = Object.assign(measure(scene, pos), { long: LONG[id] }), k = cloth.skull, H = P.Head;
     // where the placeholder's skull (used to place hats, hair and glasses) has to go to match this one
     const sx = (k.max.z - k.min.z) / .212, sz = (k.max.x - k.min.x) / .178, sy = (k.max.y - cloth.chin) / .264;
     MODELS[id] = { scene, rest, cloth, head: { s: [sx, sy, sz], p: [(k.max.z + k.min.z) / 2 - H.z + .006 * sx, k.max.y - H.y - .2526 * sy, 0] }, dim: { TH: seg('LeftUpLeg', 'LeftLeg'), SH: seg('LeftLeg', 'LeftFoot'), UA: seg('LeftArm', 'LeftForeArm'), FA: seg('LeftForeArm', 'LeftHand'), hw: (P.LeftUpLeg.x - P.RightUpLeg.x) / 2, hy: P.LeftUpLeg.y - P.Hips.y, sw: (P.LeftArm.x - P.RightArm.x) / 2,
@@ -28,12 +28,12 @@ export async function loadModels(ids) {
 }
 const a = new Q(), v = new V();
 export class Body {
-  constructor(m, look, covered) {
+  constructor(m, look, covered, noSpecs) { // noSpecs: takes off a friend's own glasses under market ones
     this.m = m; this.o = clone(m.scene); this.o.scale.setScalar(m.k || 1); this.b = {}; this.mats = []; this.cut = []; const own = new Map();
     this.o.traverse(o => {
       if (o.isBone) this.b[o.name] = o; if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
       if (!own.has(o.material)) { const c = o.material.clone(); own.set(o.material, c); this.mats.push(c); } o.material = own.get(o.material);
-      const [kind, slot] = o.name.split('_'); if (slot === 'accessory') return; const worn = look[slot] === 'own';
+      const [kind, slot] = o.name.split('_'); if (slot === 'accessory') { if (noSpecs) o.visible = false; return; } const worn = look[slot] === 'own';
       if (kind === 'slot') o.visible = worn && !(slot === 'hair' && covered); if (kind === 'under') o.visible = !worn;
     });
     let sk; this.o.traverse(o => { if (o.isSkinnedMesh) sk = o.skeleton; }); for (const g of dress(m.cloth, look, sk)) { this.o.add(g); this.mats.push(g.material); this.cut.push(g); }
