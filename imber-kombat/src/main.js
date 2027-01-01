@@ -10,7 +10,7 @@ import { bindInput, readInput } from './input.js';
 import { ITEMS, SLOTS, COLORS, item, ofSlot, baseLook, randomLook, cleanLook } from './items.js';
 import { COND } from './weapons.js';
 import { save, store, levelOf, needed, owns, myLook, setLook, buy, reward } from './save.js';
-import { Online, newCode, cleanCode, checkKey } from './net.js';
+import { Online, newCode, cleanCode, checkKey, openCode, tidyCode } from './net.js';
 import { Rollback } from './rollback.js';
 import * as A from './audio.js';
 
@@ -65,8 +65,8 @@ function toMenu() {
   dropNet(); mode = 'menu'; say(''); training = false; me = 0; lobby(false); A.music(true, 84); $('#net').hidden = true;
   if (!save.me) return pickMe(); const c = charOf(save.me), o = CHARS.filter(x => x.id !== c.id)[Math.random() * 9 | 0]; setRig(0, c, myLook(c.id)); setRig(1, o, lookFor(o)); S = create(...chars); S.f[0].x = -560; S.f[1].x = 640; show('menu'); card();
 }
-function card() { const c = charOf(save.me), l = levelOf(save.xp), a = needed(l), b = needed(l + 1), e = $('#card'); e.style.setProperty('--c', c.css); e.style.setProperty('--v', (save.xp - a) / (b - a) * 100 + '%'); e.innerHTML = `<b>${c.name}</b><span><span>Level ${l}</span>${money(save.coins)}</span><i></i><span><span>${save.wins} won</span><span>${save.losses} lost</span></span>`; $('#swap').hidden = !!save.key; }
-function pickMe() { mode = 'menu'; if (!S) { setRig(0, CHARS[3], baseLook(CHARS[3])); setRig(1, CHARS[0], baseLook(CHARS[0])); S = create(...chars); S.f[0].x = -560; S.f[1].x = 640; } $('#whogrid').replaceChildren(...CHARS.map(c => faceBtn(c, c => { save.me = c.id; save.key = null; store(); selfie(); toMenu(); pending(); }))); show('who'); }
+function card() { const c = charOf(save.me), l = levelOf(save.xp), a = needed(l), b = needed(l + 1), e = $('#card'); e.style.setProperty('--c', c.css); e.style.setProperty('--v', (save.xp - a) / (b - a) * 100 + '%'); e.innerHTML = `<b>${c.name}</b><span><span>Level ${l}</span>${money(save.coins)}</span><i></i><span><span>${save.wins} won</span><span>${save.losses} lost</span></span>`;  }
+function pickMe() { mode = 'menu'; if (!S) { setRig(0, CHARS[3], baseLook(CHARS[3])); setRig(1, CHARS[0], baseLook(CHARS[0])); S = create(...chars); S.f[0].x = -560; S.f[1].x = 640; } $('#whogrid').replaceChildren(...CHARS.map(c => faceBtn(c, c => { save.me = c.id; save.key = null; store(); selfie(); toMenu(); pending(); }))); $('#whogrid').hidden = true; $('#nocode').hidden = false; show('who'); }
 
 /* character select, laid out like the reference: two big fighters, names, portraits */
 let pick = [0, 1], cur = 0;
@@ -117,7 +117,7 @@ function room(state, msg = '', code = '') {
   if (state === 'ready') { const u = link(code); $('#wa').href = 'https://wa.me/?text=' + encodeURIComponent(`${charOf(save.me).name} challenges you to a fight in Imber Kombat! Tap to accept: ${u}`); $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(u); toast('Link copied. Send it to your friend.'); } catch { toast(u); } }; }
 }
 function goOnline(join) {
-  if (!save.key) { joinLater = join || null; room('key', 'To play online you need your personal link: it proves that this fighter is yours. Open the one Thomas sent you, or paste it here.'); return; }
+  if (!save.key) { joinLater = join || null; room('key', 'Type your three words to enter as your fighter. Thomas has them.'); return; }
   dropNet(); const code = join || newCode(); room('wait', join ? 'Looking for the match…' : 'Creating the match…');
   net = new Online({ host: !join, code, id: save.me, key: save.key, look: myLook(save.me), on: {
     status: t => t === 'ready' ? room('ready', 'Send the link and wait here. The fight starts when your friend opens it.', code) : room('wait', t),
@@ -127,7 +127,7 @@ function goOnline(join) {
     gone: t => { net = null; rb = null; if (mode === 'end') { toast(t); $('#again').disabled = true; $('#again').textContent = 'Rival gone'; } else room('over', t); },
   } });
 }
-async function useKey(text) { const m = /me=([a-z]+)\.([\w-]+)/.exec(text || ''); if (!m) return false; if (!await checkKey(m[1], m[2])) return false; save.me = m[1]; save.key = m[2]; store(); selfie(); return true; }
+async function useKey(text) { let m = /me=([a-z]+)\.([\w-]+)/.exec(text || ''); if (!m) { const o = await openCode(text); if (!o) return false; m = [0, o.id, o.d]; } if (!await checkKey(m[1], m[2])) return false; save.me = m[1]; save.key = m[2]; store(); selfie(); return true; }
 function pending() { if (!joinLater || !save.key) return false; const c = joinLater; joinLater = null; goOnline(c); return true; }
 async function readHash() {
   const h = location.hash; if (!h) return; history.replaceState(null, '', location.pathname + location.search);
@@ -144,7 +144,16 @@ on('#again', () => { if (net) { net.again(myLook(save.me)); if (mode === 'end') 
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { ok(); if (mode === 'closet') selfie(); toMenu(); });
 $('#mute').onclick = e => { e.target.textContent = A.toggleMute() ? 'Sound on' : 'Mute'; };
 $('#joinf').onsubmit = e => { e.preventDefault(); const c = cleanCode($('#joinc').value); $('#joinc').blur(); if (c.length === 6) goOnline(c); else toast('The code has 6 letters and numbers.'); };
-$('#keyf').onsubmit = async e => { e.preventDefault(); $('#keyc').blur(); if (await useKey($('#keyc').value)) { $('#keyc').value = ''; toast(`Welcome, ${charOf(save.me).name}.`); if (!pending()) goOnline(); } else { A.sfx('no'); toast('That is not a valid personal link.'); } };
+// the code is asked for on the first screen and, if it is still missing, when someone goes online
+for (const [f, q, next] of [['#codef', '#codec', () => { toMenu(); pending(); }], ['#keyf', '#keyc', () => { if (!pending()) goOnline(); }]]) {
+  const i = $(q), b = $(f + ' button');
+  $(f).onsubmit = async e => {
+    e.preventDefault(); if (b.disabled) return; A.unlock(); i.blur(); b.disabled = true; b.textContent = 'Checking…'; let good = false; try { good = await useKey(i.value); } catch (e) { console.warn(e); } b.disabled = false; b.textContent = 'Enter';
+    if (!good) { A.sfx('no'); toast(/me=/.test(i.value) || tidyCode(i.value).length > 11 ? 'That code is not right. Check the three words.' : 'Your code is three words.'); return; }
+    i.value = ''; A.sfx('coin'); toast(`Welcome, ${charOf(save.me).name}!`); next();
+  };
+}
+on('#nocode', () => { $('#nocode').hidden = true; $('#whogrid').hidden = false; });
 document.querySelectorAll('input').forEach(i => i.addEventListener('blur', () => setTimeout(resize, 200)));
 
 /* ---------- what each event looks and sounds like ---------- */

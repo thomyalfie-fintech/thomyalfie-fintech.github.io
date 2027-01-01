@@ -18,7 +18,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?f86e1e6e">
+<link rel="stylesheet" href="style.css?325458a6">
 </head>
 <body>
 <div id="app">
@@ -56,7 +56,7 @@
     <div class="right">
       <div id="card"></div>
       <div class="two"><button id="mine">My fighter</button><button id="market">Market</button></div>
-      <div class="two"><button id="help">How to play</button><button id="swap">Not me</button></div>
+      <div class="two"><button id="help">How to play</button><button id="swap">Change player</button></div>
     </div>
   </section>
 
@@ -73,7 +73,7 @@
     <div class="panel"><nav id="tabs"></nav><div id="items"></div><div id="detail"></div></div>
   </section>
 
-  <section id="who" class="sheet" hidden><h2 class="big">Which one are you?</h2><div id="whogrid"></div></section>
+  <section id="who" class="sheet" hidden><h2 class="big">Enter your code</h2><p class="hint">Your three words open your fighter.</p><form id="codef"><input id="codec" maxlength="200" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Three words" aria-label="Your code"><button>Enter</button></form><div class="two"><button id="nocode">No code? Play offline</button></div><div id="whogrid" hidden></div></section>
 
   <section id="room" class="sheet" hidden>
     <h2 class="big" id="roomt">Challenge a friend</h2>
@@ -82,7 +82,7 @@
     <a class="go" id="wa" target="_blank" rel="noopener">Send by WhatsApp</a>
     <div class="two" id="roombtns"><button id="copy">Copy link</button></div>
     <form id="joinf"><input id="joinc" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Match code" aria-label="Match code"><button>Join</button></form>
-    <form id="keyf"><input id="keyc" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your personal link" aria-label="Personal link"><button>Confirm</button></form>
+    <form id="keyf"><input id="keyc" maxlength="200" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Three words" aria-label="Your code"><button>Enter</button></form>
     <div class="two"><button id="leave">Back</button></div>
   </section>
 
@@ -115,7 +115,7 @@
   <div id="load"><img src="logo.webp" alt="Imber Kombat, loading"></div>
   <div id="dbg" hidden></div>
 </div>
-<script src="game.js?7f527675"></script>
+<script src="game.js?59cd50ab"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}))</script>
 </body>
 </html>
