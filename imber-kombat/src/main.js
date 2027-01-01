@@ -24,13 +24,13 @@ let W = 2, H = 1;
 function resize() {
   const w = innerWidth, h = innerHeight, turn = h > w && !document.activeElement?.matches?.('input'); if (h > w && !turn) return; W = turn ? h : w; H = turn ? w : h;
   app.classList.toggle('turn', turn); app.style.width = W + 'px'; app.style.height = H + 'px'; app.style.transform = turn ? `translateX(${w}px) rotate(90deg)` : '';
-  renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
+  renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); const mw = Math.min(W * ratio * .5, 720); stage.mirror.size(mw, mw * H / W);
 }
-addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); resize();
+stage.mirror.on = true; addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); resize();
 
 /* ---------- state ---------- */
 let S, rigs = [], chars = [], looks = [], ai = null, mode = 'menu', training = false, acc = 0, slow = 1, prev = [{}, {}], me = 0, net = null, rb = null, level = 0, waitT = 0;
-const cam = { x: 0, y: 1.3, z: 7, lx: 0, ly: 1.1, shake: 0, cine: 0, who: 0 };
+const cam = { x: 0, y: 1.3, z: 7, lx: 0, ly: 1.1, shake: 0, punch: 0, cine: 0, who: 0 };
 function putRig(i, c, look) { if (rigs[i]) { scene.remove(rigs[i].root); rigs[i].dispose(); } rigs[i] = new Rig(c, look); scene.add(rigs[i].root); }
 // a fighter whose model is not here yet: hidden on the menus, a simple stand-in during a fight, and swapped as soon as it arrives
 function setRig(i, c, look, stand) { chars[i] = { ...c, weapon: look.weapon }; looks[i] = look; putRig(i, c, look); const keep = () => trim([...new Set([save.me, ...chars.map(x => x.id)])].filter(Boolean));
@@ -168,23 +168,23 @@ function events(list) {
       const own = /^super/.test(e.mv) && chars[e.i].sup; if (own && e.mv === 'superhit') y = { head: 1.5, butt: .95, sky: 1.35, knee: 1.1, slap: 1.55, lock: .7, fly: 1.25, yell: 1.45, mind: 1.5, code: 1.25 }[own];
       const vic = 1 - e.i, d = S.f[vic].x >= S.f[e.i].x ? 1 : -1; useFx(e.i); fx.burst(x, y, d, e.lvl, /super|shot/.test(e.mv) ? chars[e.i].glow : 0); rigs[vic].flashColor = chars[e.i].glow; rigs[vic].flash = calm ? .3 : 1;
       rigs[vic].impulse(y > 1.2, .5 + e.lvl * .28); let lb = own ? 0 : LIMB[e.mv]; if (Array.isArray(lb)) lb = lb[e.n]; if (lb) rigs[e.i].contact(lb, x, y);
-      shake([0, .16, .3, .5, .95][e.lvl]); A.sfx('hit', e.lvl); if (vic === me || e.lvl > 2) buzz(12 * e.lvl); if (e.lvl >= 3) fx.shock(x, y, chars[e.i].glow, e.lvl === 4 ? 1.9 : 1);
+      shake([0, .16, .3, .5, .95][e.lvl]); stage.hit([0, .15, .35, .7, 1][e.lvl]); if (e.lvl > 2) cam.punch = Math.min(1, cam.punch + (e.lvl > 3 ? 1 : .55)); A.sfx('hit', e.lvl, x - cam.x, e.wpn); if (S.f[e.i].combo === 4 || e.mv === 'superend' || e.counter) A.sfx('crowd', e.mv === 'superend' ? 3 : 1); if (vic === me || e.lvl > 2) buzz(12 * e.lvl); if (e.lvl >= 3) fx.shock(x, y, chars[e.i].glow, e.lvl === 4 ? 1.9 : 1);
       if (own && e.mv === 'superend') pow(x, y + .3, { head: 'Bonk!', butt: 'Ka-boing!', sky: 'Ka-pow!', knee: 'Crunch!', slap: 'Slap!', lock: 'Ippon!', fly: 'Kaboom!', yell: 'AAAAH!', mind: 'Mind blown!', code: 'Enter!' }[own]); else if (e.eff) pow(x, y, e.eff > 0 ? 'Effective!' : 'Weak…'); else if (looks[e.i].fx === 'comic' && e.lvl > 1) pow(x, y); if (e.mv === 'superend') stage.flash();
-    } else if (e.k === 'block') { fx.flash(x, y, .8, 0xbfe9ff, .12); fx.ring(x, y, .55, 0xbfe9ff); rigs[1 - e.i].impulse(1, .25); shake(.08 * e.lvl); A.sfx('block'); }
-    else if (e.k === 'swing') { if (e.lvl) A.sfx('swing', e.lvl); }
+    } else if (e.k === 'block') { fx.flash(x, y, .8, 0xbfe9ff, .12); fx.ring(x, y, .55, 0xbfe9ff); rigs[1 - e.i].impulse(1, .25); shake(.08 * e.lvl); A.sfx('block', e.lvl, x - cam.x); }
+    else if (e.k === 'swing') { if (e.lvl) A.sfx('swing', e.lvl, S.f[e.i].x / 1000 - cam.x); }
     else if (e.k === 'broke') { fx.burst(x, y, 1, 3, 0xc08a4e); fx.burst(x, y, -1, 2, 0xc08a4e); A.sfx('break'); if (e.i === me) toast('Your weapon broke! It comes back next round.'); }
     else if (e.k === 'reflect') { fx.shock(x, y, 0xdfe8ee, .8); A.sfx('block'); pow(x, y, 'Clang!'); }
-    else if (e.k === 'land') { fx.dust(S.f[e.i].x / 1000, e.hard ? 12 : 5); if (e.hard) { shake(.22); rigs[e.i].impulse(0, .5); fx.ring(S.f[e.i].x / 1000, .03, 1.3, 0x9ccbdc, 1); } A.sfx('land', e.hard ? 2 : .8); }
+    else if (e.k === 'land') { fx.dust(S.f[e.i].x / 1000, e.hard ? 12 : 5); if (e.hard) { shake(.22); rigs[e.i].impulse(0, .5); fx.ring(S.f[e.i].x / 1000, .03, 1.3, 0x9ccbdc, 1); } A.sfx('land', e.hard ? 2 : .8, S.f[e.i].x / 1000 - cam.x); }
     else if (e.k === 'wall') { shake(.35); A.sfx('hit', 2); fx.ring(x, y + .9, .9, 0xbfe9ff); }
     else if (e.k === 'shot') A.sfx(e.kind === 'flop' ? 'swing' : 'shot', 2); else if (e.k === 'charge') A.sfx('charge');
     else if (e.k === 'clash') { fx.burst(x, y, 1, 2); fx.burst(x, y, -1, 2); A.sfx('hit', 2); }
     else if (e.k === 'super') { cam.cine = .95; cam.who = e.i; useFx(e.i); A.sfx('super'); const q = S.f[e.i].x / 1000, g = chars[e.i].glow; fx.shock(q, 1.2, g, 1.5); fx.flash(q, 1.2, 2.4, g, .5); fx.burst(q, .3, 1, 3, g); fx.burst(q, .3, -1, 3, g); const b = $('#superband'); b.firstElementChild.textContent = chars[e.i].supName || chars[e.i].name + ' power up'; b.style.setProperty('--c', chars[e.i].css); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 950); stage.flash(); }
     else if (e.k === 'go') { say('Fight!'); A.sfx('gong'); }
-    else if (e.k === 'ko' || e.k === 'time') { say(e.k === 'time' ? 'Time' : 'K.O.'); A.sfx(e.k === 'ko' ? 'ko' : 'gong'); if (e.k === 'ko') stage.flash(); buzz([60, 40, 120]); }
+    else if (e.k === 'ko' || e.k === 'time') { say(e.k === 'time' ? 'Time' : 'K.O.'); A.sfx(e.k === 'ko' ? 'ko' : 'gong'); if (e.k === 'ko') { stage.flash(); stage.hit(1); cam.punch = 1; A.sfx('crowd', 4); } buzz([60, 40, 120]); }
     else if (e.k === 'end') finish(e.w);
   }
 }
-let forced = null, lastPhase = '', lastFull = false, comboT = [0, 0];
+let fzAge = 9, fzLast = 0, forced = null, lastPhase = '', lastFull = false, comboT = [0, 0];
 function tick() {
   prev = S.f.map(f => ({ x: f.x, y: f.y })); const inp = forced ? forced() : hud.hidden || !$('#paused').hidden ? 0 : readInput();
   if (rb) { const l = rb.tick(inp); S = rb.S; $('#net').hidden = rb.stalls < 25; if (rb.stalls > 600) { const n = net; net.close(); n.on.gone('The connection with your rival was lost.'); return; } if (rb.desync) { const n = net; net.close(); n.on.gone('The two phones lost sync, so the match was cancelled.'); return; } if (l) events(l); }
@@ -205,17 +205,18 @@ function drawHud(dt) {
   put(ui[0], 'clk', Math.max(0, Math.ceil(S.timer / 60)), v => $('#clock').textContent = v);
 }
 /* ---------- camera ---------- */
+const FOV = 36;
 function drawCam(dt, time) {
   const xs = rigs.map(r => r.root.position.x), mid = (xs[0] + xs[1]) / 2, sep = Math.abs(xs[0] - xs[1]), top = Math.max(S.f[0].y, S.f[1].y) / 1000;
-  let tx = mid, ty = 1.32 + top * .22, tz = Math.max(4.9, (sep + 2.3) / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + .6), lx = mid, ly = 1.02 + top * .28, k = 7;
+  let tx = mid, ty = 1.32 + top * .22, tz = Math.max(4.9, (sep + 2.3) / (2 * Math.tan(FOV * Math.PI / 360) * camera.aspect) + .6), lx = mid, ly = 1.02 + top * .28, k = 7;
   if (mode === 'menu') { tx = Math.sin(time * .25) * .5; ty = 1.25; tz = 5.6; lx = 0; ly = 1.12; k = 3; }
-  else if (mode === 'select') { tx = lx = 0; ty = .82; ly = .72; tz = 4.5; k = 5; } else if (mode === 'closet') { const hd = ['hair', 'beard', 'hat', 'face'].includes(tab), ft = tab === 'shoes'; tx = lx = hd ? -.42 : ft ? -.5 : .28; ty = ly = hd ? 1.62 : ft ? .35 : .98; tz = hd ? 2.2 : ft ? 2.5 : 4.2; if (hd || ft) { const w = 2 * tz * Math.tan(camera.fov * Math.PI / 360) * camera.aspect; tx = lx = -1.2 + w * .29; } k = 6; }
+  else if (mode === 'select') { tx = lx = 0; ty = .82; ly = .72; tz = 4.5; k = 5; } else if (mode === 'closet') { const hd = ['hair', 'beard', 'hat', 'face'].includes(tab), ft = tab === 'shoes'; tx = lx = hd ? -.42 : ft ? -.5 : .28; ty = ly = hd ? 1.62 : ft ? .35 : .98; tz = hd ? 2.2 : ft ? 2.5 : 4.2; if (hd || ft) { const w = 2 * tz * Math.tan(FOV * Math.PI / 360) * camera.aspect; tx = lx = -1.2 + w * .29; } k = 6; }
   else if (cam.cine > 0) { cam.cine -= dt; const f = S.f[cam.who]; tx = xs[cam.who] + f.face * 1.35; ty = 1.0; tz = 3.0; lx = xs[cam.who] + f.face * .1; ly = 1.28; k = 13; }
   else if (S.f.some(f => f.st === 'sa')) { const i = S.f[0].st === 'sa' ? 0 : 1; const up = chars[i].sup === 'sky' ? Math.max(0, rigs[i].lift || 0) : 0; if (S.f[i].t < 90) { tx = mid - S.f[i].face * .9; ty = 1.0 + up * .5; tz = 4.0 + up * 1.15; ly = 1.12 + top * .2 + up * .52; if (up) k = 20; } }
   else if ((S.phase === 'ko' || S.phase === 'end') && S.winner >= 0) { const q = S.phase === 'end' || S.pt > 65 ? S.winner : 1 - S.winner; tx = xs[q] + .4; tz = 4.1; ty = 1.15; lx = xs[q]; ly = S.pt > 65 || S.phase === 'end' ? 1.1 : .9; k = 3.5; }
   const q = 1 - Math.exp(-k * dt); cam.x += (tx - cam.x) * q; cam.y += (ty - cam.y) * q; cam.z += (tz - cam.z) * q; cam.lx += (lx - cam.lx) * q; cam.ly += (ly - cam.ly) * q;
   cam.shake = Math.max(0, cam.shake - dt * 2.4); const s = cam.shake ** 2 * .22, n = p => Math.sin(time * 71 + p) * .6 + Math.sin(time * 113 + p * 3) * .4;
-  camera.position.set(cam.x + n(1) * s, cam.y + n(5) * s, cam.z); camera.lookAt(cam.lx + n(1) * s, cam.ly + n(5) * s, 0); camera.rotation.z += n(9) * s * .1;
+  camera.position.set(cam.x + n(1) * s, cam.y + n(5) * s, cam.z); camera.lookAt(cam.lx + n(1) * s, cam.ly + n(5) * s, 0); camera.rotation.z += n(9) * s * .1; const fov = FOV - cam.punch * (calm ? 1 : 4); if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
 }
 /* ---------- loop ---------- */
 let last = performance.now(), time = 0, fps = 60, slowFor = 0, frames = 0; const debug = /debug/.test(location.search); $('#dbg').hidden = !debug;
@@ -223,8 +224,10 @@ function frame(now) {
   const real = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now; const dt = Math.min(real, .05), fighting = mode === 'play' || mode === 'end', posing = mode === 'select' || mode === 'closet';
   if (mode === 'play') { slow = S.phase === 'ko' && S.pt < 45 && S.winner >= 0 ? .38 : 1; acc += real * 60 * slow; let n = 0; while (acc >= 1 && n++ < 6 && mode === 'play') { acc--; tick(); } if (acc > 1) acc = 0; }
   const sd = mode === 'paused' ? 0 : dt * (mode === 'play' ? slow : 1); time += sd; const al = mode === 'play' && !S.freeze ? Math.min(1, acc) : 1;
+  const halt = fighting && S.freeze > 0 && cam.cine <= 0; fzAge = S.freeze > fzLast ? 0 : fzAge + dt; fzLast = S.freeze; cam.punch = Math.max(0, cam.punch - dt * (halt ? 1 : 5));
+  const sup = fighting ? S.f.findIndex((f, i) => f.st === 'sa' || (cam.cine > 0 && cam.who === i)) : -1; stage.mood(sup >= 0 ? chars[sup].glow : 0);
   rigs.forEach((r, i) => {
-    const f = S.f[i], p = !fighting || Math.abs(prev[i].x - f.x) > 600 ? f : prev[i], x = p.x + (f.x - p.x) * al, y = p.y + (f.y - p.y) * al, jit = S.freeze > 0 && ['hit', 'fall', 'sv', 'bstun'].includes(f.st) ? Math.sin(S.freeze * 2.6) * .028 : 0;
+    const f = S.f[i], p = !fighting || Math.abs(prev[i].x - f.x) > 600 ? f : prev[i], x = p.x + (f.x - p.x) * al, y = p.y + (f.y - p.y) * al, jit = S.freeze > 0 && ['hit', 'fall', 'sv', 'bstun'].includes(f.st) ? Math.sin(S.freeze * 2.6) * .004 * Math.min(12, S.freeze) : 0;
     r.root.position.set(x / 1000 + jit, 0, i ? -.03 : .03); r.root.rotation.y = 0; r.flip.scale.x = f.face;
     if (posing) { if (f.st !== 'win') f.st = 'hero'; f.t++; r.root.position.set(mode === 'closet' ? -1.2 : i ? 1.95 : -1.95, 0, 0); r.root.rotation.y = mode === 'closet' ? -1.2 + Math.sin(time * .5) * (tab === 'back' ? 2.6 : .35) : i ? 1.15 : -1.15; if (mode === 'closet' && i) r.root.visible = false; }
     r.flip.position.x = r.p.ox * f.face; if (mode === 'menu') f.st = 'idle';
@@ -244,15 +247,16 @@ function frame(now) {
         if (T >= 48 && T < 66 && T % 2 === 0) { fx.flash(hx, hy + .42, .3 + (T - 48) * .045, glow, .1); if (T % 6 === 0) fx.ring(hx, hy + .42, 1.5 - (T - 48) * .05, glow); }
         if (T >= 66 && T < 74) { const q = (T - 65) / 9; fx.flash(hx + (ox - hx) * q, hy + .42 + (1.75 - hy - .42) * q, 1.1, glow, .1); }
       } }
-    if (sd > 0) { animate(r, f, S.d[i], moveOf, S.freeze > 0 && cam.cine <= 0 ? sd * .4 : sd, time); r.secondary(sd, f.vx, f.face); }
-    r.ground(y / 1000); if (fighting && sd > 0) r.solve(f.face, S.freeze ? sd * .3 : sd);
+    if (sd > 0) { animate(r, f, S.d[i], moveOf, halt ? sd * (fzAge < .04 ? 1 : .03) : sd, time); r.secondary(halt ? sd * .25 : sd, f.vx, f.face); }
+    if (fighting && sd > 0 && !halt && f.st === 'walk') { const w = Math.floor((f.t * .2 * (f.slow ? .5 : 1)) / Math.PI + .5); if (w !== r.step) { r.step = w; A.sfx('step', 1, x / 1000 - cam.x); } }
+    r.ground(y / 1000); if (fighting && sd > 0) r.solve(f.face, halt ? sd * (fzAge < .04 ? 1 : .05) : sd);
     if (r.weapon) r.weapon.visible = !(fighting && r.free) && (mode === 'closet' ? tab === 'weapon' || !shop : true) && !(fighting && (!f.wd || (looks[i].weapon === 'flop' && S.shots.some(s => s.o === i)))) && !(f.st === 'win' && ['flex', 'clap', 'nap'].includes(looks[i].pose));
     fx.aura(i, x / 1000, y / 1000, chars[i].glow, fighting ? cam.cine > 0 && cam.who === i ? .95 : f.st === 'sa' ? .55 : f.meter >= SUPER ? .22 : 0 : 0, time);
   });
-  fx.update(sd, fighting ? S.shots : [], chars); if (stage.group.visible) stage.update(sd, time, cam.x, calm); drawCam(dt, time); if (fighting) drawHud(dt);
-  renderer.render(scene, camera);
+  fx.update(halt && fzAge > .05 ? sd * .3 : sd, fighting ? S.shots : [], chars); if (stage.group.visible) stage.update(sd, time, cam.x, calm); drawCam(dt, time); if (fighting) drawHud(dt);
+  if (stage.group.visible) stage.mirror.draw(renderer, scene, camera); renderer.render(scene, camera);
   // if the phone cannot keep up, lower sharpness before smoothness
-  if (real > 0) fps += (1 / real - fps) * .04; if (++frames > 90 && mode === 'play') { slowFor = fps < 50 ? slowFor + real : 0; if (slowFor > 1.5 && ratio > .8) { ratio = Math.max(.8, ratio * .8); slowFor = 0; fps = 60; resize(); } }
+  if (real > 0) fps += (1 / real - fps) * .04; if (++frames > 90 && mode === 'play') { slowFor = fps < 50 ? slowFor + real : 0; if (slowFor > 1.2 && stage.mirror.on) { stage.mirror.on = false; slowFor = 0; fps = 60; } else if (slowFor > 1.5 && ratio > .8) { ratio = Math.max(.8, ratio * .8); slowFor = 0; fps = 60; resize(); } }
   if (debug) $('#dbg').textContent = `${fps.toFixed(0)} fps x${ratio.toFixed(2)} ${renderer.info.render.calls} calls ${(renderer.info.render.triangles / 1000).toFixed(0)}k tris${rb ? ' back ' + rb.back : ''}\n${S.f.map(f => f.st + ' ' + f.mv + ' ' + f.t).join('\n')}`;
 }
 // the phone took the graphics away (too little memory): start clean instead of staying black

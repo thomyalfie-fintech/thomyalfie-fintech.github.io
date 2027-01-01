@@ -1,4 +1,4 @@
-const C='imber-v25',M='imber-models';
+const C='imber-v26',M='imber-models';
 const FILES=['./','index.html','style.css','game.js','logo.webp','logo-wide.webp','fonts/titulo.woff2','fonts/texto.woff2','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png',...'thomy gasti yair roy roi rotem shadma tapi damian polak'.split(' ').map(x=>`faces/${x}.webp`)];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'no-cache'})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('imber-')&&x!==C&&x!==M).map(x=>caches.delete(x)))));self.clients.claim()});
