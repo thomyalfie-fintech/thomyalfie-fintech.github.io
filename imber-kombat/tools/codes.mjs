@@ -1,10 +1,10 @@
 // Makes each friend's entry code and seals their private key with it: node tools/codes.mjs <private-links.txt> <codes.txt> <words.txt>
 // The code list is secret and never goes in this repository. src/codes.js can be public: a code is three random words out of
-// about 1,500 and every guess costs a million hash rounds.
+// about 1,000 and every guess costs a million hash rounds.
 import fs from 'fs'; import { webcrypto as c } from 'crypto';
 const [src, out, words] = process.argv.slice(2); if (fs.existsSync(out)) { console.error('codes already exist: ' + out); process.exit(1); }
 const W = fs.readFileSync(words, 'utf8').trim().split(/\s+/), N = 1e6, b64 = b => Buffer.from(b).toString('base64url'), enc = s => new TextEncoder().encode(s);
-const pick = () => { const o = new Set(); while (o.size < 3) { const v = c.getRandomValues(new Uint32Array(1))[0]; if (v < 2 ** 32 - 2 ** 32 % W.length) o.add(W[v % W.length]); } return [...o]; };
+const pick = () => { const o = new Set(); while (o.size < 3 || [...o].join('').length < 12) { if (o.size > 2) o.clear(); const v = c.getRandomValues(new Uint32Array(1))[0]; if (v < 2 ** 32 - 2 ** 32 % W.length) o.add(W[v % W.length]); } return [...o]; };
 const salt = c.getRandomValues(new Uint8Array(16)), seals = {}, list = [];
 for (const [, id, d] of fs.readFileSync(src, 'utf8').matchAll(/#me=([a-z]+)\.([\w-]+)/g)) {
   const code = pick(), iv = c.getRandomValues(new Uint8Array(12)), k = await c.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: N }, await c.subtle.importKey('raw', enc(code.join('')), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
