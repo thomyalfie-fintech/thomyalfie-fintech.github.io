@@ -37,16 +37,17 @@ export function createTour(g) {
     const top = body.scrollTop; body.className = 't-' + tab; body.replaceChildren(...(D ? { me: drawMe, table: drawTable, days: drawDays, finals: drawFinals }[tab]() : [el('p', 'note', err || 'Loading the tournament…'), ...(err ? [btn('Try again', refresh, 'go')] : [])])); body.scrollTop = top; count();
   }
   function notify() {
-    const s = pushState(), w = el('div', 'bell'); if (s === 'never' || !save.key) return [];
+    const s = pushState(), w = el('div', 'bell'); if (!save.key || (s === 'never' && !g.setup())) return [];
     if (s === 'on') w.append(el('p', 'note', 'Notifications are on for this phone.'));
-    else if (s === 'home') w.append(el('p', '', '<b>Get notified of your matches on iPhone:</b> in Safari tap Share, then Add to Home Screen. Open the game from the new icon, enter your code there, and come back to this screen.'));
+    else if (s === 'home' || s === 'never') { w.append(el('p', '', g.setup() ? 'To get told about your matches, open the game from its icon on your home screen.' : 'Update your iPhone to get told about your matches.')); if (g.setup()) w.append(btn('Show me how', () => { g.ok(); g.setup()(); })); }
     else if (s === 'blocked') w.append(el('p', '', 'Notifications are blocked. Allow them for Imber Kombat in your phone settings.'));
     else { const b = btn('Turn on notifications', async () => { g.ok(); b.disabled = true; try { g.toast(await pushOn(D.push) ? 'Done. You will be told about every match.' : 'Without that permission the game cannot notify you.'); } catch (e) { g.toast(e.message || 'This phone did not allow notifications.'); } draw(true); }); w.append(el('p', '', 'Get told when your match is coming, or when a rival asks for another time.'), b); }
     return [w];
   }
   function drawMe() {
     const c = D.cur, out = [], boss = save.me === D.boss && save.key;
-    if (!save.key) { out.push(el('p', 'note', 'Enter your code to play the tournament with your fighter.'), btn('Enter my code', () => { g.ok(); g.needKey(); }, 'go')); }
+    if (!save.key && g.setup()) { out.push(el('p', 'note', 'First put the game on your home screen and open it from there. Then enter your code and turn on notifications.'), btn('Show me how', () => { g.ok(); g.setup()(); }, 'go')); const r = el('div', 'two'); r.append(btn('Enter my code here', () => { g.ok(); g.needKey(); })); out.push(r); }
+    else if (!save.key) { out.push(el('p', 'note', 'Enter your code to play the tournament with your fighter.'), btn('Enter my code', () => { g.ok(); g.needKey(); }, 'go')); }
     if (!c || c.phase === 'over') {
       if (c?.champ) out.push(el('p', 'champ', `${name(c.champ)} won the tournament!`)); out.push(el('p', 'note', D.next ? `The next tournament starts on ${dOf(D.next)}.` : 'There is no tournament right now.'));
       if (boss && !D.next) { const first = now(); out.push(el('p', '', 'Choose the first day. It lasts 14 days, and everyone gets one match a day.'), el('div', 'chips')); for (let i = 1; i <= 8; i++) { const d = ymd(first + i * 864e5), b = btn(dOf(d), () => { g.ok(); picking = d; draw(); }, picking === d ? 'on' : ''); out.at(-1).append(b); } if (picking) { const b = btn(`Start on ${dOf(picking)}`, () => act(b, 'start', { date: picking }, 'The tournament is set!'), 'go'); out.push(b); } }
@@ -121,7 +122,8 @@ export function createTour(g) {
   if (save.key && pushState() === 'on') setTimeout(async () => { try { if (!D) await refresh(); if (D) await pushOn(D.push, true); } catch { } }, 4000); // keeps the address of this phone fresh
   refresh();
   return {
-    open, badge, get busy() { return !!R; },
+    open, badge,
+    async bell() { if (await Notification.requestPermission() !== 'granted') return false; if (!D) await refresh(); if (!D) throw new Error(err); const y = await pushOn(D.push); draw(true); return y; }, get busy() { return !!R; },
     get live() { return !!R?.playing && !R.ended; },
     round(w) { if (!R?.playing || R.ended || w < 0) return; R.rounds += 'ab'[w]; ping({ force: true }); },
     ended() { if (!R) return; R.ended = true; if (R.final) over(R.final); }, // the result screen is up; keep telling the service until it confirms

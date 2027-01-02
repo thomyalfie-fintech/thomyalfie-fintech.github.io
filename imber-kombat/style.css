@@ -148,3 +148,10 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-bottom:9px;li
 @media(prefers-reduced-motion:reduce){#say.on,#say.hold,#pow.on{animation-duration:.6s;animation-name:fade}@keyframes fade{0%,70%{opacity:1}100%{opacity:0}}#say.hold{animation:none;opacity:1}#kX.full{animation:none}}
 
 #whogrid[hidden]{display:none}
+/* first visit: how to put the game on the phone. Outside #app, so it is upright in both positions */
+#setup{position:fixed;inset:0;z-index:20;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;color:var(--text);font:700 17px/1.35 Texto,"Arial Narrow",sans-serif;background:radial-gradient(circle at 50% 0,#1b2b52,var(--ink) 70%);padding:calc(18px + var(--st)) calc(22px + var(--sr)) calc(18px + var(--sb)) calc(22px + var(--sl))}
+#setup .in{max-width:440px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;justify-content:center}#setup img{width:170px;height:auto;margin:0 auto 14px}
+#setup h2{color:var(--text);margin:0;text-wrap:balance;font:400 34px/1.05 Titulo,sans-serif;text-align:center;text-transform:uppercase}#setup p{text-wrap:balance;color:var(--dim);text-align:center;margin:6px 0 16px}
+#setup ol{list-style:none;padding:0;counter-reset:s;margin-bottom:14px}#setup ol:empty{display:none}#setup li{counter-increment:s;display:flex;gap:14px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+#setup li::before{content:counter(s);flex:none;width:32px;text-align:center;font:400 32px/1 Titulo,sans-serif;color:var(--gold)}#setup li .ic{color:var(--rain);vertical-align:-.25em}#setup li b{white-space:nowrap}
+#setup .two button{font-size:15px}@media(orientation:landscape) and (max-height:500px){#setup{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb));font-size:16px}#setup .in{max-width:620px}#setup img{display:none}#setup h2{font-size:27px}#setup li{padding:5px 0}#setup li::before{font-size:25px}#setup p{margin:2px 0 7px}#setup ol{margin-bottom:4px}#setup .two{margin-top:6px}#setup .two button{min-height:44px}#setup .go{min-height:48px}}

@@ -13,6 +13,7 @@ import { save, store, levelOf, needed, owns, myLook, setLook, buy, reward } from
 import { Online, newCode, cleanCode, checkKey, openCode, tidyCode } from './net.js';
 import { Rollback } from './rollback.js';
 import { createTour } from './tourney.js';
+import { createGuide, canInstall } from './guide.js';
 import * as A from './audio.js';
 import { bust } from './bust.js';
 import { playIntro, stopIntro, warm } from './intro.js';
@@ -71,7 +72,7 @@ function toMenu() {
   if (!save.me) return pickMe(); const c = charOf(save.me), o = CHARS.filter(x => x.id !== c.id)[Math.random() * 9 | 0]; setRig(0, c, myLook(c.id)); setRig(1, o, lookFor(o)); S = create(...chars); S.f[0].x = -560; S.f[1].x = 640; show('menu'); card();
 }
 function card() { const c = charOf(save.me), l = levelOf(save.xp), a = needed(l), b = needed(l + 1), e = $('#card'); e.style.setProperty('--c', c.css); e.style.setProperty('--v', (save.xp - a) / (b - a) * 100 + '%'); e.innerHTML = `<div class="pic" style="background-image:url(${faces[c.id]})"></div><div><b>${c.name}</b><span><span>Level ${l}</span>${money(save.coins)}</span><i></i><span><span>${save.wins} won</span><span>${save.losses} lost</span></span></div>`; }
-function pickMe() { mode = 'menu'; if (!S) { setRig(0, CHARS[3], baseLook(CHARS[3])); setRig(1, CHARS[0], baseLook(CHARS[0])); S = create(...chars); S.f[0].x = -560; S.f[1].x = 640; } $('#whogrid').replaceChildren(...CHARS.map(c => faceBtn(c, c => { save.me = c.id; save.key = null; store(); selfie(); toMenu(); pending(); }))); $('#whogrid').hidden = true; $('#nocode').hidden = false; show('who'); }
+function pickMe() { mode = 'menu'; if (!S) { setRig(0, CHARS[3], baseLook(CHARS[3])); setRig(1, CHARS[0], baseLook(CHARS[0])); S = create(...chars); S.f[0].x = -560; S.f[1].x = 640; } $('#whogrid').replaceChildren(...CHARS.map(c => faceBtn(c, c => { save.me = c.id; save.key = null; store(); selfie(); toMenu(); pending(); }))); $('#whogrid').hidden = true; $('#nocode').hidden = false; $('#toicon').hidden = !canInstall(); show('who'); }
 
 /* character select, laid out like the reference: two big fighters, names, portraits */
 let pick = [0, 1], cur = 0;
@@ -123,6 +124,7 @@ function finish(w) {
 }
 /* ---------- tournament: the screens live in tourney.js, here is only what touches the fight ---------- */
 let tour = null;
+const guide = createGuide({ ok, toast, bell: () => tour.bell() });
 function leagueFight({ host, code, foe, rounds, start, gone }) {
   dropNet(); net = new Online({ host, code, id: save.me, key: save.key, look: myLook(save.me), expect: foe, on: {
     status() {}, again() {}, data: m => { if (rb && m.g === net?.round) rb.recv(m); },
@@ -132,7 +134,7 @@ function leagueFight({ host, code, foe, rounds, start, gone }) {
 }
 function toIdle() { stopIntro(); mode = 'menu'; say(''); $('#net').hidden = true; A.music(true, 84); clearInput(); const c = charOf(save.me); me = 0; setRig(0, c, myLook(c.id)); setRig(1, chars[1].id === c.id ? chars[0] : charOf(chars[1].id), looks[1]); S = create(...chars); S.f[0].x = -560; S.f[1].x = 640; }
 function startTour() {
-  tour = createTour({ app, face: id => faces[id], ok, toast, show: id => { if (mode !== 'menu') { dropNet(); toIdle(); } show(id); }, menu: toMenu, load: need, fight: leagueFight, drop: () => { dropNet(); if (mode !== 'menu') toIdle(); }, inFight: () => mode === 'play' || mode === 'paused' || mode === 'versus', sound: n => A.sfx(n),
+  tour = createTour({ app, face: id => faces[id], ok, toast, show: id => { if (mode !== 'menu') { dropNet(); toIdle(); } show(id); }, menu: toMenu, setup: () => canInstall() && guide.open, load: need, fight: leagueFight, drop: () => { dropNet(); if (mode !== 'menu') toIdle(); }, inFight: () => mode === 'play' || mode === 'paused' || mode === 'versus', sound: n => A.sfx(n),
     needKey: () => { joinLater = 'tour'; room('key', 'To play the tournament, show that this fighter is yours.'); } });
   $('#tourney').onclick = () => { ok(); tour.open('me'); }; navigator.serviceWorker?.addEventListener('message', e => { if (e.data === 'tour' && ['menu', 'end', 'select', 'closet'].includes(mode) && !tour.busy) tour.open('me'); });
 }
@@ -172,7 +174,7 @@ document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { ok(); 
 $('#mute').onclick = () => { A.toggleMute(); drawMute(); };
 $('#joinf').onsubmit = e => { e.preventDefault(); const c = cleanCode($('#joinc').value); $('#joinc').blur(); if (c.length === 6) goOnline(c); else toast('The code has 6 letters and numbers.'); };
 // the code is asked for on the first screen and, if it is still missing, when someone goes online
-for (const [f, q, next] of [['#codef', '#codec', () => { toMenu(); pending(); }], ['#keyf', '#keyc', () => { if (!pending()) goOnline(); }]]) {
+for (const [f, q, next] of [['#codef', '#codec', () => { toMenu(); if (!pending()) guide.next(true); }], ['#keyf', '#keyc', () => { if (!pending()) goOnline(); }]]) {
   const i = $(q), b = $(f + ' button');
   $(f).onsubmit = async e => {
     e.preventDefault(); if (b.disabled) return; A.unlock(); i.blur(); b.disabled = true; b.textContent = 'Checking…'; let good = false; try { good = await useKey(i.value); } catch (e) { console.warn(e); } b.disabled = false; b.textContent = 'Enter';
@@ -180,7 +182,7 @@ for (const [f, q, next] of [['#codef', '#codec', () => { toMenu(); pending(); }]
     i.value = ''; A.sfx('coin'); toast(`Welcome, ${charOf(save.me).name}!`); next();
   };
 }
-on('#nocode', () => { $('#nocode').hidden = true; $('#whogrid').hidden = false; });
+on('#toicon', guide.open); on('#nocode', () => { $('#nocode').hidden = true; $('#whogrid').hidden = false; });
 document.querySelectorAll('input').forEach(i => i.addEventListener('blur', () => setTimeout(resize, 200)));
 
 /* ---------- what each event looks and sounds like ---------- */
@@ -291,4 +293,4 @@ $('#gl').addEventListener('webglcontextlost', () => { const t = +sessionStorage.
 // a new version arrived while the game was open: use it at once, unless someone is playing
 if ('serviceWorker' in navigator && !debug) { const had = navigator.serviceWorker.controller; let due = false; navigator.serviceWorker.addEventListener('controllerchange', () => { due = !!had; }); setInterval(() => { if (due && mode === 'menu' && !net && !joinLater) { due = false; location.reload(); } }, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {}); }); }
 if (debug) window.IK = { skipIntro() { $('#versus').onpointerdown?.(); }, get S() { return S; }, get rigs() { return rigs; }, get mode() { return mode; }, get rb() { return rb; }, get net() { return net; }, get tour() { return tour; }, IN, save, store, fx, cam, frame, tick, toMenu, toSelect, toCloset, startTrain, startCpu, setRig, need, portrait, faces, renderer, CHARS, ITEMS, baseLook, randomLook, begin, setTab(t) { tab = t; drawCloset(); }, setAI(f) { ai = f; }, force(f) { forced = f; }, stop() { renderer.setAnimationLoop(null); } };
-need([save.me || 'roy']).then(() => { startTour(); if (save.me) selfie(); toMenu(); renderer.setAnimationLoop(frame); readHash(); requestAnimationFrame(() => { $('#load').classList.add('off'); if (debug) window.IK.ready = true; }); });
+need([save.me || 'roy']).then(() => { startTour(); if (save.me) selfie(); toMenu(); renderer.setAnimationLoop(frame); if (!location.hash) guide.next(!!save.key); readHash(); requestAnimationFrame(() => { $('#load').classList.add('off'); if (debug) window.IK.ready = true; }); });
