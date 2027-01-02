@@ -25,13 +25,13 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 let ratio = Math.min(devicePixelRatio, 2);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 2, .1, 80), stage = buildStage(scene, renderer), fx = new FX(scene);
 new THREE.TextureLoader().load('intro/wall.webp', t => { t.colorSpace = THREE.SRGBColorSpace; stage.wall.material.map.dispose(); stage.wall.material.map = t; stage.wall.material.needsUpdate = true; });
-let W = 2, H = 1;
+let W = 2, H = 1; const upright = matchMedia('(orientation: portrait)');
 function resize() {
-  const w = innerWidth, h = innerHeight, turn = h > w && !document.activeElement?.matches?.('input'); if (h > w && !turn) return; W = turn ? h : w; H = turn ? w : h;
-  app.classList.toggle('turn', turn); app.style.width = W + 'px'; app.style.height = H + 'px'; app.style.transform = turn ? `translateX(${w}px) rotate(90deg)` : '';
+  // style.css lays the game on its side by itself, so it is never seen half turned; here only the picture takes the new size
+  W = app.clientWidth || 2; H = app.clientHeight || 1; app.classList.toggle('turn', upright.matches); app.style.setProperty('--h', H + 'px'); scrollTo(0, 0);
   renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); const mw = Math.min(W * ratio * .5, 720); stage.mirror.size(mw, mw * H / W);
 }
-stage.mirror.on = true; addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); resize();
+stage.mirror.on = true; addEventListener('resize', resize); upright.addEventListener('change', resize); addEventListener('orientationchange', () => { for (const t of [0, 250, 700]) setTimeout(resize, t); }); resize();
 
 /* ---------- state ---------- */
 let S, rigs = [], chars = [], looks = [], ai = null, mode = 'menu', training = false, acc = 0, slow = 1, prev = [{}, {}], me = 0, net = null, rb = null, level = 0, waitT = 0;

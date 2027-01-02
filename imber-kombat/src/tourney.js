@@ -51,7 +51,7 @@ export function createTour(g) {
     if (!c || c.phase === 'over') {
       if (c?.champ) out.push(el('p', 'champ', `${name(c.champ)} won the tournament!`)); out.push(el('p', 'note', D.next ? `The next tournament starts on ${dOf(D.next)}.` : 'There is no tournament right now.'));
       if (boss && !D.next) { const first = now(); out.push(el('p', '', 'Choose the first day. It lasts 14 days, and everyone gets one match a day.'), el('div', 'chips')); for (let i = 1; i <= 8; i++) { const d = ymd(first + i * 864e5), b = btn(dOf(d), () => { g.ok(); picking = d; draw(); }, picking === d ? 'on' : ''); out.at(-1).append(b); } if (picking) { const b = btn(`Start on ${dOf(picking)}`, () => act(b, 'start', { date: picking }, 'The tournament is set!'), 'go'); out.push(b); } }
-      else if (!D.next) out.push(el('p', 'note', `${name(D.boss)} can start one.`));
+      else if (!D.next) out.push(el('p', 'note', save.me === D.boss ? 'You can start one as soon as you enter your code.' : `${name(D.boss)} can start one.`));
     } else if (save.key) {
       const m = next();
       if (!m) out.push(el('p', 'note', c.phase === 'league' || c.phase === 'tie' ? 'You have played all your matches. Now wait for the others.' : 'Your tournament is over. See the finals.'));
